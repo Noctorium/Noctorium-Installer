@@ -31,7 +31,7 @@ on:
       version:
         description: 'Version to build, without the leading v (e.g. 1.2.3)'
         required: true
-        default: '0.43.0'
+        default: '0.44.0'
       desktop_ref:
         description: 'Noctorium-Desktop branch, tag or commit to build'
         required: false
@@ -465,13 +465,23 @@ jobs:
     # The Android signing key, which a called workflow is not given unless it is passed on.
     secrets: inherit
 
+  # Noctorium Electron, Tauri and GTK, from noctorium-desktop-electron, noctorium-desktop-tauri and Noctorium-gtk- at
+  # the same tag, each carrying the Noctorium CLI this run built as its engine: nine files. See shells.yml.
+  shells:
+    name: Noctorium Electron, Tauri and GTK
+    needs: [cli, macos]
+    uses: ./.github/workflows/shells.yml
+    with:
+      version: ${{ inputs.version || github.ref_name }}
+      ref: ${{ github.ref_name }}
+
   release:
     name: Publish the release
     # linux is linux.yml: the .deb, the .rpm, the Arch package, the AppImage and the Flatpak, every one of
     # which has to succeed. pc-installer is both systems' window and terminal installers, and stats is all
     # five files of Noctorium Stats, rust the four of Noctorium Rust, and song-find the five of Noctorium
     # Song Find.
-    needs: [windows, linux, macos, android, lite, ios, cli, pc-installer, phone-installer, stats, account, rust, song-find]
+    needs: [windows, linux, macos, android, lite, ios, cli, pc-installer, phone-installer, stats, account, rust, song-find, shells]
     runs-on: ubuntu-latest
     # A manual run builds and keeps the artifacts; only a tag publishes a release.
     if: startsWith(github.ref, 'refs/tags/v')
@@ -501,9 +511,9 @@ jobs:
           count=$(find release -type f | wc -l)
           # And Noctorium Song Find's five make thirty-five, and Noctorium Lite's APK and the iOS .ipa thirty-seven;
           # since 0.38.1 the TV's and the car's APKs beside the phone's, thirty-nine; since 0.43.0 Noctorium
-          # Account's five, forty-four.
-          if [ "$count" -ne 44 ]; then
-            echo "::error::Expected 44 files before the checksums, and there are $count."
+          # Account's five, forty-four; since 0.44.0 Noctorium Electron's four, Tauri's four and GTK's one, fifty-three.
+          if [ "$count" -ne 53 ]; then
+            echo "::error::Expected 53 files before the checksums, and there are $count."
             exit 1
           fi
           # And Noctorium Stats' by name, since the installers find them by name.
@@ -561,6 +571,9 @@ jobs:
             | Noctorium CLI: the player in a terminal, and `noctorium web` for the browsers in the house | `noctorium-cli-*-windows-x64.zip`, `noctorium-cli-*-linux-x64.tar.gz`, `noctorium-cli-*-macos-arm64.tar.gz`, `noctorium-cli-*-macos-x64.tar.gz` |
             | Noctorium Stats: your listening, in figures, from your Noctorium account | `noctorium-stats-*-windows-x64.zip`, `noctorium-stats-*-linux-x64.tar.gz`, `noctorium-stats-*-macos-arm64.zip`, `noctorium-stats-*-macos-x64.zip`, and for Android `Noctorium-Stats-*.apk` |
             | Noctorium Account: your Noctorium account -- picture, name, email, password, two-step and scrobbling -- without a browser | `noctorium-account-*-windows-x64.zip`, `noctorium-account-*-linux-x64.tar.gz`, `noctorium-account-*-macos-arm64.zip`, `noctorium-account-*-macos-x64.zip`, and for Android `Noctorium-Account-*.apk` |
+            | Noctorium Electron: the whole player in its own window, on Noctorium's Kotlin engine | `noctorium-electron-*-windows-x64-setup.exe`, `noctorium-electron-*-linux-x64.AppImage`, `noctorium-electron-*-macos-arm64.dmg`, `noctorium-electron-*-macos-x64.dmg` |
+            | Noctorium Tauri: the same, in a small native window | `noctorium-tauri-*-windows-x64-setup.exe`, `noctorium-tauri-*-linux-x64.deb`, `noctorium-tauri-*-macos-arm64.dmg`, `noctorium-tauri-*-macos-x64.dmg` |
+            | Noctorium GTK: the same, in a GTK 4 window for Linux, with mpv and yt-dlp inside | `noctorium-gtk-*-linux-x64.tar.gz` |
             | Noctorium Rust: the same player written in Rust, one native program | `noctorium-rust-*-windows-x64.zip`, `noctorium-rust-*-linux-x64.tar.gz`, `noctorium-rust-*-macos-arm64.zip`, `noctorium-rust-*-macos-x64.zip` |
             | Noctorium Song Find: which song is playing, from the microphone or the computer's own sound | `noctorium-song-find-*-windows-x64.zip`, `noctorium-song-find-*-linux-x64.tar.gz`, `noctorium-song-find-*-macos-arm64.zip`, `noctorium-song-find-*-macos-x64.zip`, and for Android `Noctorium-Song-Find-*.apk` |
 

@@ -1,0 +1,177 @@
+name: Noctorium Electron, Tauri and GTK
+
+# The three windows around Noctorium's Kotlin engine -- noctorium-desktop-electron, noctorium-desktop-tauri and
+# Noctorium-gtk- -- each with the Noctorium CLI built earlier in the same run inside it, so a release's shells run
+# the release's own engine (`noctorium web --shell`). Nine files:
+#
+#   noctorium-electron-<version>-windows-x64-setup.exe
+#   noctorium-electron-<version>-linux-x64.AppImage
+#   noctorium-electron-<version>-macos-arm64.dmg, noctorium-electron-<version>-macos-x64.dmg
+#   noctorium-tauri-<version>-windows-x64-setup.exe
+#   noctorium-tauri-<version>-linux-x64.deb
+#   noctorium-tauri-<version>-macos-arm64.dmg, noctorium-tauri-<version>-macos-x64.dmg
+#   noctorium-gtk-<version>-linux-x64.tar.gz       with mpv and yt-dlp inside, so nothing is installed by hand
+#
+# Called by release.yml after its cli and macos jobs, whose cli-* artifacts are the engines.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: 'The version to call it, with or without the leading v'
+        required: true
+        type: string
+      ref:
+        description: 'The branch, tag or commit of the three repositories to build'
+        required: false
+        type: string
+        default: 'main'
+
+permissions:
+  contents: read
+
+jobs:
+  electron:
+    name: Noctorium Electron for ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows-x64, runner: windows-latest, cli: cli-windows-latest, target: --win nsis, built: '*.exe', out: windows-x64-setup.exe }
+          - { platform: linux-x64, runner: ubuntu-latest, cli: cli-ubuntu-latest, target: --linux AppImage, built: '*.AppImage', out: linux-x64.AppImage }
+          - { platform: macos-arm64, runner: macos-15, cli: cli-macos-arm64, target: --mac dmg --arm64, built: '*.dmg', out: macos-arm64.dmg }
+          - { platform: macos-x64, runner: macos-15-intel, cli: cli-macos-x64, target: --mac dmg --x64, built: '*.dmg', out: macos-x64.dmg }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Noctorium/noctorium-desktop-electron
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.cli }}
+          path: cli-archive
+      - name: Test, and package with this release's engine
+        run: |
+          set -euo pipefail
+          npm ci
+          npm test
+          mkdir cli && tar -xf cli-archive/* -C cli
+          node scripts/fetch-engine.js --from cli
+          npx electron-builder ${{ matrix.target }} --publish never
+          mkdir out
+          cp dist/${{ matrix.built }} "out/noctorium-electron-${VERSION#v}-${{ matrix.out }}"
+          ls -la out
+        env:
+          VERSION: ${{ inputs.version }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: electron-${{ matrix.platform }}
+          path: out/*
+          if-no-files-found: error
+
+  tauri:
+    name: Noctorium Tauri for ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows-x64, runner: windows-latest, cli: cli-windows-latest, bundle: nsis, built: 'nsis/*.exe', out: windows-x64-setup.exe }
+          - { platform: linux-x64, runner: ubuntu-24.04, cli: cli-ubuntu-latest, bundle: deb, built: 'deb/*.deb', out: linux-x64.deb }
+          - { platform: macos-arm64, runner: macos-15, cli: cli-macos-arm64, bundle: dmg, built: 'dmg/*.dmg', out: macos-arm64.dmg }
+          - { platform: macos-x64, runner: macos-15-intel, cli: cli-macos-x64, bundle: dmg, built: 'dmg/*.dmg', out: macos-x64.dmg }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Noctorium/noctorium-desktop-tauri
+          ref: ${{ inputs.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: WebKitGTK, on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev patchelf
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.cli }}
+          path: cli-archive
+      - name: Test, and bundle with this release's engine
+        run: |
+          set -euo pipefail
+          (cd src-tauri && cargo test)
+          mkdir cli && tar -xf cli-archive/* -C cli
+          node scripts/fetch-engine.js --from cli
+          cargo install tauri-cli --version "^2" --locked
+          (cd src-tauri && cargo tauri build --bundles ${{ matrix.bundle }})
+          mkdir out
+          cp src-tauri/target/release/bundle/${{ matrix.built }} "out/noctorium-tauri-${VERSION#v}-${{ matrix.out }}"
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tauri-${{ matrix.platform }}
+          path: out/*
+          if-no-files-found: error
+
+  gtk:
+    name: Noctorium GTK for linux-x64
+    # Ubuntu 24.04, the oldest Linux with WebKitGTK 6.0: the mpv it brings along runs on it and anything newer.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Noctorium/Noctorium-gtk-
+          ref: ${{ inputs.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: GTK 4, WebKitGTK, mpv and patchelf
+        run: |
+          for try in 1 2 3 4 5 6; do
+            sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y libgtk-4-dev libwebkitgtk-6.0-dev mpv patchelf && break
+            if [ "$try" = 6 ]; then exit 1; fi
+            sleep 60
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: cli-ubuntu-latest
+          path: cli-archive
+      - name: Test, build, and bring the engine, mpv and yt-dlp along
+        run: |
+          set -euo pipefail
+          cargo test --release
+          cargo build --release
+          dir=out/noctorium-gtk
+          mkdir -p "$dir/engine"
+          cp target/release/noctorium-gtk data/app.noctorium.gtk.desktop data/app.noctorium.gtk.png "$dir/"
+          tar -xzf cli-archive/*.tar.gz -C "$dir/engine" --strip-components=1
+          test -x "$dir/engine/bin/noctorium"
+          sh scripts/bundle-tools.sh "$dir"
+          tar -czf "out/noctorium-gtk-${VERSION#v}-linux-x64.tar.gz" -C out noctorium-gtk
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gtk-linux-x64
+          path: out/*.tar.gz
+          if-no-files-found: error
