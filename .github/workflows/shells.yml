@@ -1,8 +1,8 @@
-name: Noctorium Electron, Tauri and GTK
+name: Noctorium Electron, Tauri, GTK and WinUI
 
-# The three windows around Noctorium's Kotlin engine -- noctorium-desktop-electron, noctorium-desktop-tauri and
-# Noctorium-gtk- -- each with the Noctorium CLI built earlier in the same run inside it, so a release's shells run
-# the release's own engine (`noctorium web --shell`). Seventeen files:
+# The four windows around Noctorium's Kotlin engine -- noctorium-desktop-electron, noctorium-desktop-tauri,
+# Noctorium-gtk- and Noctorium-Win-Ui-3 -- each with the Noctorium CLI built earlier in the same run inside it, so a release's shells run
+# the release's own engine (`noctorium web --shell`). Eighteen files:
 #
 #   noctorium-electron-<version>-windows-x64-setup.exe, and -windows-x64.zip
 #   noctorium-electron-<version>-linux-x64.AppImage, and -linux-x64.tar.gz
@@ -11,6 +11,7 @@ name: Noctorium Electron, Tauri and GTK
 #   noctorium-tauri-<version>-linux-x64.deb, and -linux-x64.tar.gz
 #   noctorium-tauri-<version>-macos-arm64.dmg and -macos-x64.dmg, and a .zip of each
 #   noctorium-gtk-<version>-linux-x64.tar.gz       with mpv and yt-dlp inside, so nothing is installed by hand
+#   noctorium-winui-<version>-windows-x64.zip      a folder with .NET and the Windows App SDK inside
 #
 # The installers and disk images are for people; the archives are what the installers in pc/ unpack, named
 # as Noctorium Stats' are, with the engine inside beside the program.
@@ -199,4 +200,46 @@ jobs:
         with:
           name: gtk-linux-x64
           path: out/*.tar.gz
+          if-no-files-found: error
+
+  winui:
+    name: Noctorium WinUI for windows-x64
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Noctorium/Noctorium-Win-Ui-3
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: cli-windows-latest
+          path: cli-archive
+      - name: Test, and publish with this release's engine
+        run: |
+          set -euo pipefail
+          dotnet test tests/Noctorium.WinUI.Tests
+          # Git Bash's tar is GNU tar, which can't read the Windows CLI's zip; Windows' own bsdtar can.
+          mkdir cli && /c/Windows/System32/tar.exe -xf cli-archive/* -C cli
+          node scripts/fetch-engine.js --from cli
+          dotnet publish src/Noctorium.WinUI -c Release -r win-x64 -p:Version="${VERSION#v}" -o stage
+          test -f stage/noctorium-winui.exe && test -f stage/engine/noctorium.exe
+          mkdir out
+          (cd stage && 7z a -tzip -r "../out/noctorium-winui-${VERSION#v}-windows-x64.zip" . > /dev/null)
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winui-windows-x64
+          path: out/*.zip
           if-no-files-found: error
