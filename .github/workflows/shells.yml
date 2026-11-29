@@ -2,15 +2,18 @@ name: Noctorium Electron, Tauri and GTK
 
 # The three windows around Noctorium's Kotlin engine -- noctorium-desktop-electron, noctorium-desktop-tauri and
 # Noctorium-gtk- -- each with the Noctorium CLI built earlier in the same run inside it, so a release's shells run
-# the release's own engine (`noctorium web --shell`). Nine files:
+# the release's own engine (`noctorium web --shell`). Seventeen files:
 #
-#   noctorium-electron-<version>-windows-x64-setup.exe
-#   noctorium-electron-<version>-linux-x64.AppImage
-#   noctorium-electron-<version>-macos-arm64.dmg, noctorium-electron-<version>-macos-x64.dmg
-#   noctorium-tauri-<version>-windows-x64-setup.exe
-#   noctorium-tauri-<version>-linux-x64.deb
-#   noctorium-tauri-<version>-macos-arm64.dmg, noctorium-tauri-<version>-macos-x64.dmg
+#   noctorium-electron-<version>-windows-x64-setup.exe, and -windows-x64.zip
+#   noctorium-electron-<version>-linux-x64.AppImage, and -linux-x64.tar.gz
+#   noctorium-electron-<version>-macos-arm64.dmg and -macos-x64.dmg, and a .zip of each
+#   noctorium-tauri-<version>-windows-x64-setup.exe, and -windows-x64.zip
+#   noctorium-tauri-<version>-linux-x64.deb, and -linux-x64.tar.gz
+#   noctorium-tauri-<version>-macos-arm64.dmg and -macos-x64.dmg, and a .zip of each
 #   noctorium-gtk-<version>-linux-x64.tar.gz       with mpv and yt-dlp inside, so nothing is installed by hand
+#
+# The installers and disk images are for people; the archives are what the installers in pc/ unpack, named
+# as Noctorium Stats' are, with the engine inside beside the program.
 #
 # Called by release.yml after its cli and macos jobs, whose cli-* artifacts are the engines.
 on:
@@ -36,10 +39,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { platform: windows-x64, runner: windows-latest, cli: cli-windows-latest, target: --win nsis, built: '*.exe', out: windows-x64-setup.exe }
-          - { platform: linux-x64, runner: ubuntu-latest, cli: cli-ubuntu-latest, target: --linux AppImage, built: '*.AppImage', out: linux-x64.AppImage }
-          - { platform: macos-arm64, runner: macos-15, cli: cli-macos-arm64, target: --mac dmg --arm64, built: '*.dmg', out: macos-arm64.dmg }
-          - { platform: macos-x64, runner: macos-15-intel, cli: cli-macos-x64, target: --mac dmg --x64, built: '*.dmg', out: macos-x64.dmg }
+          - { platform: windows-x64, runner: windows-latest, cli: cli-windows-latest, target: --win nsis zip, built: '*.exe', out: windows-x64-setup.exe, archive: '*.zip', archive_out: windows-x64.zip }
+          - { platform: linux-x64, runner: ubuntu-latest, cli: cli-ubuntu-latest, target: --linux AppImage tar.gz, built: '*.AppImage', out: linux-x64.AppImage, archive: '*.tar.gz', archive_out: linux-x64.tar.gz }
+          - { platform: macos-arm64, runner: macos-15, cli: cli-macos-arm64, target: --mac dmg zip --arm64, built: '*.dmg', out: macos-arm64.dmg, archive: '*.zip', archive_out: macos-arm64.zip }
+          - { platform: macos-x64, runner: macos-15-intel, cli: cli-macos-x64, target: --mac dmg zip --x64, built: '*.dmg', out: macos-x64.dmg, archive: '*.zip', archive_out: macos-x64.zip }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     defaults:
@@ -69,6 +72,7 @@ jobs:
           npx electron-builder ${{ matrix.target }} --publish never
           mkdir out
           cp dist/${{ matrix.built }} "out/noctorium-electron-${VERSION#v}-${{ matrix.out }}"
+          cp dist/${{ matrix.archive }} "out/noctorium-electron-${VERSION#v}-${{ matrix.archive_out }}"
           ls -la out
         env:
           VERSION: ${{ inputs.version }}
@@ -129,6 +133,19 @@ jobs:
           (cd src-tauri && cargo tauri build --bundles ${{ matrix.bundle }})
           mkdir out
           cp src-tauri/target/release/bundle/${{ matrix.built }} "out/noctorium-tauri-${VERSION#v}-${{ matrix.out }}"
+          # And the archive the installers unpack: the program with the engine beside it, or the Mac's app.
+          archive="out/noctorium-tauri-${VERSION#v}-${{ matrix.platform }}"
+          case "${{ matrix.platform }}" in
+            windows-x64)
+              mkdir stage && cp src-tauri/target/release/noctorium-tauri.exe stage/ && cp -a engine stage/
+              (cd stage && 7z a -tzip -r "../$archive.zip" . > /dev/null) ;;
+            linux-x64)
+              mkdir -p stage/noctorium-tauri && cp src-tauri/target/release/noctorium-tauri stage/noctorium-tauri/
+              cp -a engine stage/noctorium-tauri/ && cp ui/noctorium.png stage/noctorium-tauri/noctorium-tauri.png
+              tar -czf "$archive.tar.gz" -C stage noctorium-tauri ;;
+            macos-*)
+              ditto -c -k --keepParent "src-tauri/target/release/bundle/macos/Noctorium Tauri.app" "$archive.zip" ;;
+          esac
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
@@ -169,6 +186,10 @@ jobs:
           dir=out/noctorium-gtk
           mkdir -p "$dir/engine"
           cp target/release/noctorium-gtk data/app.noctorium.gtk.desktop data/app.noctorium.gtk.png "$dir/"
+          # Also by the names the installers look for beside the program, so the menu entry they make keeps
+          # the window's own (its StartupWMClass) and the icon.
+          cp data/app.noctorium.gtk.desktop "$dir/noctorium-gtk.desktop"
+          cp data/app.noctorium.gtk.png "$dir/noctorium-gtk.png"
           tar -xzf cli-archive/*.tar.gz -C "$dir/engine" --strip-components=1
           test -x "$dir/engine/bin/noctorium"
           sh scripts/bundle-tools.sh "$dir"

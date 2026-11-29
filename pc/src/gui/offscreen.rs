@@ -396,6 +396,9 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
                         stats: false,
                         rust: false,
                         song_find: false,
+                        electron: false,
+                        tauri: false,
+                        gtk: false,
                         wizard: true,
                     },
                 )
@@ -412,6 +415,9 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
                         stats: false,
                         rust: false,
                         song_find: false,
+                        electron: false,
+                        tauri: false,
+                        gtk: false,
                         wizard: false,
                     },
                 )
@@ -428,6 +434,9 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
                         stats: false,
                         rust: false,
                         song_find: false,
+                        electron: false,
+                        tauri: false,
+                        gtk: false,
                         wizard: false,
                     },
                 )
@@ -444,6 +453,9 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
                         stats: false,
                         rust: false,
                         song_find: false,
+                        electron: false,
+                        tauri: false,
+                        gtk: false,
                         wizard: false,
                     },
                 )
@@ -460,6 +472,9 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
                         stats: true,
                         rust: true,
                         song_find: true,
+                        electron: false,
+                        tauri: false,
+                        gtk: false,
                         wizard: false,
                     },
                 )
@@ -476,6 +491,9 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
                         stats: true,
                         rust: true,
                         song_find: true,
+                        electron: false,
+                        tauri: false,
+                        gtk: false,
                         wizard: false,
                     },
                 )
@@ -492,6 +510,9 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
                         stats: true,
                         rust: true,
                         song_find: true,
+                        electron: false,
+                        tauri: false,
+                        gtk: false,
                         wizard: false,
                     },
                 )
@@ -621,9 +642,9 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
 fn draw(name: &str, stage: &dyn Fn() -> Stage, paint: bool) -> Picture {
     let mut gui: Option<Gui> = None;
     let size = if name.contains("linux") {
-        egui::vec2(470.0, 550.0)
+        egui::vec2(470.0, 665.0)
     } else {
-        egui::vec2(SIZE[0], 500.0)
+        egui::vec2(SIZE[0], 615.0)
     };
     render(size, 1.5, paint, |ctx| {
         let gui = gui.get_or_insert_with(|| gui_at(ctx, |_| stage()));
@@ -657,15 +678,21 @@ fn every_stage_lays_out() {
     }
 }
 
-/// The choice, as somebody who cannot see it is told of it: five boxes, each saying what it is and how
-/// big -- or, for Noctorium Rust and Noctorium Song Find against a release from before them, that they are
-/// not in it -- Noctorium ticked to begin with, and on Windows a sixth, for the folder, not ticked.
+/// The choice, as somebody who cannot see it is told of it: eight boxes, each saying what it is and how
+/// big -- or, for the ones against a release from before them, that they are not in it, and for GTK away
+/// from Linux that it is for Linux alone -- Noctorium ticked to begin with, and on Windows a ninth, for the
+/// folder, not ticked.
 #[test]
 fn the_choice_of_products_is_told_to_a_screen_reader_whole() {
     let picture = draw("ready", &|| choosing(Os::Windows, Wanted::default()), false);
     let boxes = picture.checkboxes();
-    assert_eq!(boxes.len(), 6, "{boxes:?}");
-    for later in ["Noctorium Rust", "Noctorium Song Find"] {
+    assert_eq!(boxes.len(), 9, "{boxes:?}");
+    for later in [
+        "Noctorium Rust",
+        "Noctorium Song Find",
+        "Noctorium Electron",
+        "Noctorium Tauri",
+    ] {
         assert!(
             boxes
                 .iter()
@@ -685,11 +712,7 @@ fn the_choice_of_products_is_told_to_a_screen_reader_whole() {
             .clone()
     };
     let (desktop, ticked, enabled) = find(&|label| {
-        label.starts_with("Noctorium ")
-            && !label.starts_with("Noctorium CLI")
-            && !label.starts_with("Noctorium Stats")
-            && !label.starts_with("Noctorium Rust")
-            && !label.starts_with("Noctorium Song Find")
+        label.starts_with("Noctorium   ")
     });
     assert!(
         desktop.contains("the music player") && desktop.contains("327 MB"),
@@ -719,6 +742,9 @@ fn both_chosen_says_both_and_their_size_together() {
         stats: false,
         rust: false,
         song_find: false,
+        electron: false,
+        tauri: false,
+        gtk: false,
         wizard: false,
     };
     let picture = draw("both", &|| choosing(Os::Windows, both), false);
@@ -731,6 +757,9 @@ fn both_chosen_says_both_and_their_size_together() {
         stats: false,
         rust: false,
         song_find: false,
+        electron: false,
+        tauri: false,
+        gtk: false,
         wizard: false,
     };
     let picture = draw("none", &|| choosing(Os::Windows, none), false);
@@ -738,7 +767,7 @@ fn both_chosen_says_both_and_their_size_together() {
         picture.says("Choose Noctorium, the Noctorium CLI or Noctorium Stats -- or more than one.")
     );
     // Nothing to choose the folder of.
-    assert_eq!(picture.checkboxes().len(), 5);
+    assert_eq!(picture.checkboxes().len(), 8);
 
     let all = Wanted {
         desktop: true,
@@ -746,6 +775,9 @@ fn both_chosen_says_both_and_their_size_together() {
         stats: true,
         rust: true,
         song_find: true,
+        electron: false,
+        tauri: false,
+        gtk: false,
         wizard: false,
     };
     let picture = draw("all", &|| choosing(Os::Windows, all), false);
@@ -795,6 +827,9 @@ fn a_release_without_stats_says_so_and_installs_the_rest() {
         stats: true,
         rust: true,
         song_find: true,
+        electron: false,
+        tauri: false,
+        gtk: false,
         wizard: false,
     };
     let picture = draw(

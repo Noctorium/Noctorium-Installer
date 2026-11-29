@@ -32,6 +32,11 @@ pub enum Product {
     /// Noctorium Song Find: which song is playing, from the microphone or the computer's own sound --
     /// installed as Noctorium Stats is.
     SongFind,
+    /// Noctorium Electron, Tauri and GTK: the whole player in a window of its own, on the Kotlin engine
+    /// they carry -- installed as Noctorium Stats is. GTK is for Linux alone.
+    Electron,
+    Tauri,
+    Gtk,
 }
 
 impl Product {
@@ -42,16 +47,22 @@ impl Product {
             Product::Stats => "Noctorium Stats",
             Product::Rust => "Noctorium Rust",
             Product::SongFind => "Noctorium Song Find",
+            Product::Electron => "Noctorium Electron",
+            Product::Tauri => "Noctorium Tauri",
+            Product::Gtk => "Noctorium GTK",
         }
     }
 
     /// All of them, in the order they are offered, planned and listed.
-    pub const ALL: [Product; 5] = [
+    pub const ALL: [Product; 8] = [
         Product::Desktop,
         Product::Cli,
         Product::Stats,
         Product::Rust,
         Product::SongFind,
+        Product::Electron,
+        Product::Tauri,
+        Product::Gtk,
     ];
 }
 
@@ -63,6 +74,9 @@ pub struct Products {
     pub stats: bool,
     pub rust: bool,
     pub song_find: bool,
+    pub electron: bool,
+    pub tauri: bool,
+    pub gtk: bool,
 }
 
 impl Default for Products {
@@ -78,6 +92,9 @@ impl Products {
         stats: false,
         rust: false,
         song_find: false,
+        electron: false,
+        tauri: false,
+        gtk: false,
     };
     pub const CLI: Products = Products {
         desktop: false,
@@ -85,6 +102,9 @@ impl Products {
         stats: false,
         rust: false,
         song_find: false,
+        electron: false,
+        tauri: false,
+        gtk: false,
     };
     pub const STATS: Products = Products {
         desktop: false,
@@ -92,6 +112,9 @@ impl Products {
         stats: true,
         rust: false,
         song_find: false,
+        electron: false,
+        tauri: false,
+        gtk: false,
     };
     /// Noctorium and the Noctorium CLI, which is what `both` meant before there were three, and still
     /// means: a script written then installs now what it installed then.
@@ -101,6 +124,9 @@ impl Products {
         stats: false,
         rust: false,
         song_find: false,
+        electron: false,
+        tauri: false,
+        gtk: false,
     };
     pub const RUST: Products = Products {
         desktop: false,
@@ -108,6 +134,9 @@ impl Products {
         stats: false,
         rust: true,
         song_find: false,
+        electron: false,
+        tauri: false,
+        gtk: false,
     };
     pub const SONG_FIND: Products = Products {
         desktop: false,
@@ -115,6 +144,31 @@ impl Products {
         stats: false,
         rust: false,
         song_find: true,
+        electron: false,
+        tauri: false,
+        gtk: false,
+    };
+    pub const ELECTRON: Products = Products {
+        electron: true,
+        ..Products::NONE
+    };
+    pub const TAURI: Products = Products {
+        tauri: true,
+        ..Products::NONE
+    };
+    pub const GTK: Products = Products {
+        gtk: true,
+        ..Products::NONE
+    };
+    const NONE: Products = Products {
+        desktop: false,
+        cli: false,
+        stats: false,
+        rust: false,
+        song_find: false,
+        electron: false,
+        tauri: false,
+        gtk: false,
     };
     pub const ALL: Products = Products {
         desktop: true,
@@ -122,6 +176,9 @@ impl Products {
         stats: true,
         rust: true,
         song_find: true,
+        electron: true,
+        tauri: true,
+        gtk: true,
     };
 
     pub fn each(self) -> Vec<Product> {
@@ -131,7 +188,7 @@ impl Products {
             .collect()
     }
 
-    /// What `--product` takes: `desktop`, `cli`, `stats`, `rust`, `song-find`, `both` (Noctorium and the CLI)
+    /// What `--product` takes: `desktop`, `cli`, `stats`, `rust`, `song-find`, `electron`, `tauri`, `gtk`, `both` (Noctorium and the CLI)
     /// or `all`,
     /// or several of them joined by commas or plus signs -- `desktop,stats`. Nothing for a word it does not
     /// know, or for nothing at all.
@@ -144,6 +201,9 @@ impl Products {
                 "stats" => Products::STATS,
                 "rust" => Products::RUST,
                 "song-find" | "songfind" | "song_find" => Products::SONG_FIND,
+                "electron" => Products::ELECTRON,
+                "tauri" => Products::TAURI,
+                "gtk" => Products::GTK,
                 "both" => Products::BOTH,
                 "all" => Products::ALL,
                 _ => return None,
@@ -154,12 +214,16 @@ impl Products {
     }
 
     /// From a yes or no for each, which is how the window asks; nothing when all are no.
+    #[allow(clippy::too_many_arguments)] // one yes or no per product, as the window asks
     pub fn from_choice(
         desktop: bool,
         cli: bool,
         stats: bool,
         rust: bool,
         song_find: bool,
+        electron: bool,
+        tauri: bool,
+        gtk: bool,
     ) -> Option<Products> {
         let products = Products {
             desktop,
@@ -167,6 +231,9 @@ impl Products {
             stats,
             rust,
             song_find,
+            electron,
+            tauri,
+            gtk,
         };
         (!products.is_empty()).then_some(products)
     }
@@ -178,6 +245,9 @@ impl Products {
             Product::Stats => self.stats,
             Product::Rust => self.rust,
             Product::SongFind => self.song_find,
+            Product::Electron => self.electron,
+            Product::Tauri => self.tauri,
+            Product::Gtk => self.gtk,
         }
     }
 
@@ -189,11 +259,21 @@ impl Products {
             stats: self.stats || other.stats,
             rust: self.rust || other.rust,
             song_find: self.song_find || other.song_find,
+            electron: self.electron || other.electron,
+            tauri: self.tauri || other.tauri,
+            gtk: self.gtk || other.gtk,
         }
     }
 
     pub fn is_empty(self) -> bool {
-        !self.desktop && !self.cli && !self.stats && !self.rust && !self.song_find
+        !self.desktop
+            && !self.cli
+            && !self.stats
+            && !self.rust
+            && !self.song_find
+            && !self.electron
+            && !self.tauri
+            && !self.gtk
     }
 
     pub fn count(self) -> usize {
@@ -207,6 +287,9 @@ impl Products {
             stats: false,
             rust: false,
             song_find: false,
+            electron: false,
+            tauri: false,
+            gtk: false,
         }
     }
 }
@@ -259,8 +342,17 @@ impl Format {
             | Method::RustLinux
             | Method::RustMac
             | Method::SongFindWindows
+            | Method::ElectronWindows
+            | Method::TauriWindows
+            | Method::GtkWindows
             | Method::SongFindLinux
-            | Method::SongFindMac => Format::Auto,
+            | Method::ElectronLinux
+            | Method::TauriLinux
+            | Method::GtkLinux
+            | Method::SongFindMac
+            | Method::ElectronMac
+            | Method::TauriMac
+            | Method::GtkMac => Format::Auto,
         }
     }
 }
@@ -450,6 +542,19 @@ pub fn song_find_asset(found: &Found) -> Option<&Asset> {
     standalone_asset(&install::SONG_FIND, found)
 }
 
+/// Noctorium Electron's, Tauri's or GTK's file in this release for this machine, if it carries one.
+pub fn electron_asset(found: &Found) -> Option<&Asset> {
+    standalone_asset(&install::ELECTRON, found)
+}
+
+pub fn tauri_asset(found: &Found) -> Option<&Asset> {
+    standalone_asset(&install::TAURI, found)
+}
+
+pub fn gtk_asset(found: &Found) -> Option<&Asset> {
+    standalone_asset(&install::GTK, found)
+}
+
 fn standalone_asset<'a>(program: &install::Standalone, found: &'a Found) -> Option<&'a Asset> {
     let arch = found.system.arch?;
     found.release.asset_for(
@@ -610,6 +715,27 @@ pub fn plan(found: &Found, options: Options) -> Result<Plan, Problem> {
                     continue;
                 }
             },
+            // As Song Find: every release before 0.44.1 has no archive of theirs.
+            Product::Electron | Product::Tauri | Product::Gtk => {
+                let program = match product {
+                    Product::Electron => &install::ELECTRON,
+                    Product::Tauri => &install::TAURI,
+                    _ => &install::GTK,
+                };
+                match standalone_method(program, found, arch) {
+                    Some(chosen) => chosen,
+                    None if product == Product::Gtk && system.os != Os::Linux => {
+                        notes.push(
+                            "Noctorium GTK is for Linux alone, so it is left out here.".to_string(),
+                        );
+                        continue;
+                    }
+                    None => {
+                        notes.push(left_out(program, found, "0.44.1"));
+                        continue;
+                    }
+                }
+            }
         };
         let published = github::published_checksum(listing, &asset.name).ok_or_else(|| {
             Problem::Missing(format!(
@@ -643,6 +769,9 @@ pub fn plan(found: &Found, options: Options) -> Result<Plan, Problem> {
                     | Method::StatsMac
                     | Method::RustMac
                     | Method::SongFindMac
+                    | Method::ElectronMac
+                    | Method::TauriMac
+                    | Method::GtkMac
             )
         {
             if let Some(user) = &system.sudo_user {
@@ -674,7 +803,13 @@ pub fn plan(found: &Found, options: Options) -> Result<Plan, Problem> {
 
         if matches!(
             method,
-            Method::MacDiskImage | Method::StatsMac | Method::RustMac | Method::SongFindMac
+            Method::MacDiskImage
+                | Method::StatsMac
+                | Method::RustMac
+                | Method::SongFindMac
+                | Method::ElectronMac
+                | Method::TauriMac
+                | Method::GtkMac
         ) {
             if let Some(folder) = &found.places.applications {
                 if folder != Path::new("/Applications") {
@@ -1886,29 +2021,29 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  noctorium-cli-
     }
 
     #[test]
-    fn the_windows_choice_is_any_of_the_five_but_none() {
+    fn the_windows_choice_is_any_of_them_but_none() {
         assert_eq!(
-            Products::from_choice(true, false, false, false, false),
+            Products::from_choice(true, false, false, false, false, false, false, false),
             Some(Products::DESKTOP)
         );
         assert_eq!(
-            Products::from_choice(false, true, false, false, false),
+            Products::from_choice(false, true, false, false, false, false, false, false),
             Some(Products::CLI)
         );
         assert_eq!(
-            Products::from_choice(true, true, false, false, false),
+            Products::from_choice(true, true, false, false, false, false, false, false),
             Some(Products::BOTH)
         );
         assert_eq!(
-            Products::from_choice(false, false, true, false, false),
+            Products::from_choice(false, false, true, false, false, false, false, false),
             Some(Products::STATS)
         );
         assert_eq!(
-            Products::from_choice(true, true, true, true, true),
+            Products::from_choice(true, true, true, true, true, true, true, true),
             Some(Products::ALL)
         );
         assert_eq!(
-            Products::from_choice(false, false, false, false, false),
+            Products::from_choice(false, false, false, false, false, false, false, false),
             None
         );
         assert!(Products::BOTH.includes(Product::Cli));
@@ -1921,7 +2056,10 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  noctorium-cli-
                 Product::Cli,
                 Product::Stats,
                 Product::Rust,
-                Product::SongFind
+                Product::SongFind,
+                Product::Electron,
+                Product::Tauri,
+                Product::Gtk,
             ],
             "always in the same order, whatever order they were asked for in"
         );
@@ -1942,6 +2080,9 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  noctorium-cli-
                 stats: true,
                 rust: false,
                 song_find: false,
+                electron: false,
+                tauri: false,
+                gtk: false,
             })
         );
         assert_eq!(
@@ -1952,10 +2093,13 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  noctorium-cli-
                 stats: true,
                 rust: false,
                 song_find: false,
+                electron: false,
+                tauri: false,
+                gtk: false,
             })
         );
         assert_eq!(
-            Products::parse("both,stats,rust,song-find"),
+            Products::parse("both,stats,rust,song-find,electron,tauri,gtk"),
             Some(Products::ALL)
         );
         assert_eq!(Products::parse("song-find"), Some(Products::SONG_FIND));
@@ -1968,10 +2112,13 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  noctorium-cli-
                 stats: false,
                 rust: true,
                 song_find: false,
+                electron: false,
+                tauri: false,
+                gtk: false,
             })
         );
         assert_eq!(
-            Products::from_choice(false, false, false, true, false),
+            Products::from_choice(false, false, false, true, false, false, false, false),
             Some(Products::RUST)
         );
         assert_eq!(
@@ -2092,6 +2239,131 @@ eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee  Noctorium-Stat
             "{:?}",
             plan.notes
         );
+    }
+
+    // ------------------------------------------------------------ Noctorium Electron, Tauri and GTK
+
+    const SHELL_SUMS: &str = "\
+a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1  noctorium-electron-0.44.1-windows-x64.zip
+a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2  noctorium-electron-0.44.1-linux-x64.tar.gz
+b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1  noctorium-tauri-0.44.1-windows-x64.zip
+b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2  noctorium-tauri-0.44.1-linux-x64.tar.gz
+c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2  noctorium-gtk-0.44.1-linux-x64.tar.gz
+";
+
+    /// A release with Electron, Tauri and GTK beside Stats, as 0.44.1 is: and their installers beside their
+    /// archives, which none of them may take for its own.
+    fn with_shells(found: Found) -> Found {
+        let mut names: Vec<&str> = WITH_STATS.to_vec();
+        names.extend([
+            "noctorium-electron-0.44.1-windows-x64-setup.exe",
+            "noctorium-electron-0.44.1-windows-x64.zip",
+            "noctorium-electron-0.44.1-linux-x64.AppImage",
+            "noctorium-electron-0.44.1-linux-x64.tar.gz",
+            "noctorium-tauri-0.44.1-windows-x64.zip",
+            "noctorium-tauri-0.44.1-linux-x64.deb",
+            "noctorium-tauri-0.44.1-linux-x64.tar.gz",
+            "noctorium-gtk-0.44.1-linux-x64.tar.gz",
+        ]);
+        Found {
+            release: release(&names),
+            checksums: Some(format!("{SUMS}{STATS_SUMS}{SHELL_SUMS}")),
+            ..found
+        }
+    }
+
+    #[test]
+    fn windows_unpacks_electron_and_tauri_into_folders_of_their_own() {
+        let mut found = with_shells(found(windows(), ON_WINDOWS));
+        found.places.start_menu = Some(r"C:\Start".into());
+        let plan =
+            plan(&found, only(Products::ELECTRON.with(Products::TAURI))).expect("should plan");
+        let picked: Vec<(Method, &str)> = plan
+            .items
+            .iter()
+            .map(|i| (i.method, i.asset.name.as_str()))
+            .collect();
+        assert_eq!(
+            picked,
+            vec![
+                (
+                    Method::ElectronWindows,
+                    "noctorium-electron-0.44.1-windows-x64.zip"
+                ),
+                (
+                    Method::TauriWindows,
+                    "noctorium-tauri-0.44.1-windows-x64.zip"
+                ),
+            ]
+        );
+        let folder =
+            PathBuf::from(r"C:\Users\Sam\AppData\Local\Programs").join("Noctorium Electron");
+        assert!(matches!(
+            &plan.items[0].actions[0],
+            Action::UnpackStats { program, into, .. }
+                if std::ptr::eq(*program, &install::ELECTRON) && *into == folder
+        ));
+    }
+
+    #[test]
+    fn linux_unpacks_gtk_links_it_and_puts_it_in_the_menu() {
+        let found = with_shells(found(
+            linux(Some(Family::Debian), Some(PackageManager::Apt)),
+            ALL,
+        ));
+        let plan = plan(&found, only(Products::GTK)).expect("should plan");
+        let item = &plan.items[0];
+        assert_eq!(item.method, Method::GtkLinux);
+        assert_eq!(item.asset.name, "noctorium-gtk-0.44.1-linux-x64.tar.gz");
+        assert_eq!(item.published, "c2".repeat(32));
+        assert!(matches!(
+            &item.actions[0],
+            Action::UnpackStats { program, link: Some(link), .. }
+                if std::ptr::eq(*program, &install::GTK)
+                    && link.as_path() == Path::new("/home/sam/.local/bin/noctorium-gtk")
+        ));
+        assert!(matches!(&item.actions[1], Action::MenuEntry { .. }));
+    }
+
+    #[test]
+    fn gtk_is_left_out_of_windows_with_a_word_and_the_rest_goes_ahead() {
+        let mut found = with_shells(found(windows(), ON_WINDOWS));
+        found.places.start_menu = Some(r"C:\Start".into());
+        let plan = plan(&found, only(Products::GTK.with(Products::ELECTRON)))
+            .expect("should plan the rest");
+        let products: Vec<Product> = plan.items.iter().map(|i| i.product).collect();
+        assert_eq!(products, vec![Product::Electron]);
+        assert!(
+            plan.notes.iter().any(|n| n.contains("for Linux alone")),
+            "{:?}",
+            plan.notes
+        );
+    }
+
+    #[test]
+    fn a_release_before_them_leaves_electron_out_with_a_word() {
+        let found = with_stats(found(windows(), ON_WINDOWS));
+        let plan = plan(&found, only(Products::DESKTOP.with(Products::ELECTRON)))
+            .expect("should plan the rest");
+        assert!(!plan.items.iter().any(|i| i.product == Product::Electron));
+        assert!(
+            plan.notes
+                .iter()
+                .any(|n| n.contains("Noctorium Electron") && n.contains("0.44.1")),
+            "{:?}",
+            plan.notes
+        );
+    }
+
+    #[test]
+    fn the_new_ones_are_asked_for_by_name() {
+        assert_eq!(Products::parse("electron"), Some(Products::ELECTRON));
+        assert_eq!(
+            Products::parse("tauri,gtk"),
+            Some(Products::TAURI.with(Products::GTK))
+        );
+        let all = Products::parse("all").expect("all");
+        assert!(all.electron && all.tauri && all.gtk);
     }
 
     // ------------------------------------------------------------ Noctorium Rust

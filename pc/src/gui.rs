@@ -35,7 +35,7 @@ const ON_ACCENT: egui::Color32 = egui::Color32::from_rgb(0x1A, 0x14, 0x25);
 
 /// The window's size. Taller on Linux, which has a row for choosing the format; the content scrolls if a
 /// release ever has more to say than fits.
-const SIZE: [f32; 2] = [470.0, if cfg!(windows) { 500.0 } else { 550.0 }];
+const SIZE: [f32; 2] = [470.0, if cfg!(windows) { 615.0 } else { 665.0 }];
 
 /// Opens the window and returns whether everything that was chosen ended up installed.
 ///
@@ -99,6 +99,9 @@ struct Wanted {
     stats: bool,
     rust: bool,
     song_find: bool,
+    electron: bool,
+    tauri: bool,
+    gtk: bool,
     /// The .msi's own wizard, for choosing the folder. Windows only.
     wizard: bool,
 }
@@ -111,6 +114,9 @@ impl Default for Wanted {
             stats: false,
             rust: false,
             song_find: false,
+            electron: false,
+            tauri: false,
+            gtk: false,
             wizard: false,
         }
     }
@@ -124,6 +130,9 @@ impl Wanted {
             self.stats,
             self.rust,
             self.song_find,
+            self.electron,
+            self.tauri,
+            self.gtk,
         )
     }
 }
@@ -147,6 +156,10 @@ struct Choosing {
     rust_size: Option<u64>,
     /// Noctorium Song Find's download, or nothing when this release has none for this machine.
     song_find_size: Option<u64>,
+    /// Noctorium Electron's, Tauri's and GTK's downloads, likewise.
+    electron_size: Option<u64>,
+    tauri_size: Option<u64>,
+    gtk_size: Option<u64>,
     plan: Result<Plan, String>,
 }
 
@@ -158,6 +171,9 @@ impl Choosing {
         let stats_size = flow::stats_asset(&found).map(|a| a.size);
         let rust_size = flow::rust_asset(&found).map(|a| a.size);
         let song_find_size = flow::song_find_asset(&found).map(|a| a.size);
+        let electron_size = flow::electron_asset(&found).map(|a| a.size);
+        let tauri_size = flow::tauri_asset(&found).map(|a| a.size);
+        let gtk_size = flow::gtk_asset(&found).map(|a| a.size);
         let mut choosing = Choosing {
             found,
             offers,
@@ -167,12 +183,18 @@ impl Choosing {
                 stats: wanted.stats && stats_size.is_some(),
                 rust: wanted.rust && rust_size.is_some(),
                 song_find: wanted.song_find && song_find_size.is_some(),
+                electron: wanted.electron && electron_size.is_some(),
+                tauri: wanted.tauri && tauri_size.is_some(),
+                gtk: wanted.gtk && gtk_size.is_some(),
                 ..wanted
             },
             cli_size,
             stats_size,
             rust_size,
             song_find_size,
+            electron_size,
+            tauri_size,
+            gtk_size,
             plan: Err(String::new()),
         };
         choosing.replan();
@@ -442,6 +464,9 @@ impl Gui {
                 self.wanted.stats = failed(Product::Stats);
                 self.wanted.rust = failed(Product::Rust);
                 self.wanted.song_find = failed(Product::SongFind);
+                self.wanted.electron = failed(Product::Electron);
+                self.wanted.tauri = failed(Product::Tauri);
+                self.wanted.gtk = failed(Product::Gtk);
             }
             self.look(ctx);
         }
@@ -503,7 +528,10 @@ fn ready(
                 2 => "both",
                 3 => "all three",
                 4 => "all four",
-                _ => "all five",
+                5 => "all five",
+                6 => "all six",
+                7 => "all seven",
+                _ => "all eight",
             }
         ),
         Ok(plan) => format!("{:.0} MB to download", plan.megabytes_to_download()),
@@ -514,6 +542,11 @@ fn ready(
             let stats = choosing.stats_size.filter(|_| wanted.stats);
             let rust = choosing.rust_size.filter(|_| wanted.rust);
             let song_find = choosing.song_find_size.filter(|_| wanted.song_find);
+            let shells = [
+                choosing.electron_size.filter(|_| wanted.electron),
+                choosing.tauri_size.filter(|_| wanted.tauri),
+                choosing.gtk_size.filter(|_| wanted.gtk),
+            ];
             format!(
                 "{} to download",
                 megabytes(
@@ -522,6 +555,7 @@ fn ready(
                         + stats.unwrap_or(0)
                         + rust.unwrap_or(0)
                         + song_find.unwrap_or(0)
+                        + shells.iter().flatten().sum::<u64>()
                 )
             )
         }
@@ -601,6 +635,43 @@ fn ready(
                 egui::Checkbox::new(&mut wanted.song_find, song_find),
             )
             .on_disabled_hover_text(missing.as_str());
+            let linux = choosing.found.system.os == noctorium_installer::system::Os::Linux;
+            for (name, what, size, ticked) in [
+                (
+                    "Noctorium Electron",
+                    "the whole player, in an Electron window",
+                    choosing.electron_size,
+                    &mut wanted.electron,
+                ),
+                (
+                    "Noctorium Tauri",
+                    "the whole player, in a small native window",
+                    choosing.tauri_size,
+                    &mut wanted.tauri,
+                ),
+                (
+                    "Noctorium GTK",
+                    "the whole player, in a GTK window",
+                    choosing.gtk_size,
+                    &mut wanted.gtk,
+                ),
+            ] {
+                // GTK is for Linux alone: said so elsewhere, rather than "not in this release yet".
+                let for_linux_only = name == "Noctorium GTK" && !linux;
+                let what = if for_linux_only {
+                    "for Linux alone".to_string()
+                } else {
+                    or_missing(what, size)
+                };
+                ui.add_space(4.0);
+                let label = product_label(ui, name, &what, size);
+                ui.add_enabled(size.is_some(), egui::Checkbox::new(ticked, label))
+                    .on_disabled_hover_text(if for_linux_only {
+                        "For Linux alone."
+                    } else {
+                        missing.as_str()
+                    });
+            }
         },
     );
 

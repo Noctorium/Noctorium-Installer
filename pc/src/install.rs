@@ -111,6 +111,46 @@ pub static SONG_FIND: Standalone = Standalone {
         "Shazam needs nothing set up; Settings › Providers adds AudD, ACRCloud and AcoustID.",
 };
 
+/// Noctorium Electron: the whole player in an Electron window, on Noctorium's Kotlin engine, which it carries.
+pub static ELECTRON: Standalone = Standalone {
+    name: "Noctorium Electron",
+    windows_program: "Noctorium Electron.exe",
+    command: "noctorium-electron",
+    mac_app: "Noctorium Electron.app",
+    uninstall_key: r"Software\Microsoft\Windows\CurrentVersion\Uninstall\NoctoriumElectron",
+    comment: "The whole Noctorium player in its own window, on Noctorium's own engine",
+    generic_name: "Music player",
+    categories: "AudioVideo;Audio;Player;",
+    afterwards: "It brings Noctorium's engine with it; on Linux it plays through mpv, if it is not there yet.",
+};
+
+/// Noctorium Tauri: the same, in a smaller native window.
+pub static TAURI: Standalone = Standalone {
+    name: "Noctorium Tauri",
+    windows_program: "noctorium-tauri.exe",
+    command: "noctorium-tauri",
+    mac_app: "Noctorium Tauri.app",
+    uninstall_key: r"Software\Microsoft\Windows\CurrentVersion\Uninstall\NoctoriumTauri",
+    comment: "The whole Noctorium player in a small native window, on Noctorium's own engine",
+    generic_name: "Music player",
+    categories: "AudioVideo;Audio;Player;",
+    afterwards: "It brings Noctorium's engine with it; on Linux it plays through mpv, if it is not there yet.",
+};
+
+/// Noctorium GTK: the same, in a GTK 4 window, for Linux only, with its own mpv and yt-dlp.
+pub static GTK: Standalone = Standalone {
+    name: "Noctorium GTK",
+    windows_program: "noctorium-gtk.exe",
+    command: "noctorium-gtk",
+    mac_app: "Noctorium GTK.app",
+    uninstall_key: r"Software\Microsoft\Windows\CurrentVersion\Uninstall\NoctoriumGtk",
+    comment: "The whole Noctorium player in a GTK window, on Noctorium's own engine",
+    generic_name: "Music player",
+    categories: "AudioVideo;Audio;Player;GTK;",
+    afterwards:
+        "It brings Noctorium's engine, mpv and yt-dlp with it; it needs GTK 4 and WebKitGTK 6.0.",
+};
+
 /// Noctorium Stats, as it is named everywhere a person sees it: the Start menu, Apps & features, the
 /// folder it is unpacked into on Windows.
 pub const STATS_NAME: &str = "Noctorium Stats";
@@ -175,6 +215,16 @@ pub enum Method {
     SongFindLinux,
     /// Noctorium Song Find on a Mac: Noctorium Song Find.app copied out of its zip into Applications.
     SongFindMac,
+    /// Noctorium Electron, Tauri and GTK, each as Noctorium Stats is.
+    ElectronWindows,
+    ElectronLinux,
+    ElectronMac,
+    TauriWindows,
+    TauriLinux,
+    TauriMac,
+    GtkWindows,
+    GtkLinux,
+    GtkMac,
 }
 
 impl Method {
@@ -216,6 +266,16 @@ impl Method {
     pub fn standalone_for(program: &Standalone, os: Os) -> Method {
         let (windows, mac, linux) = if program == &RUST {
             (Method::RustWindows, Method::RustMac, Method::RustLinux)
+        } else if program == &ELECTRON {
+            (
+                Method::ElectronWindows,
+                Method::ElectronMac,
+                Method::ElectronLinux,
+            )
+        } else if program == &TAURI {
+            (Method::TauriWindows, Method::TauriMac, Method::TauriLinux)
+        } else if program == &GTK {
+            (Method::GtkWindows, Method::GtkMac, Method::GtkLinux)
         } else if program == &SONG_FIND {
             (
                 Method::SongFindWindows,
@@ -240,6 +300,11 @@ impl Method {
             Method::SongFindWindows | Method::SongFindLinux | Method::SongFindMac => {
                 Some(&SONG_FIND)
             }
+            Method::ElectronWindows | Method::ElectronLinux | Method::ElectronMac => {
+                Some(&ELECTRON)
+            }
+            Method::TauriWindows | Method::TauriLinux | Method::TauriMac => Some(&TAURI),
+            Method::GtkWindows | Method::GtkLinux | Method::GtkMac => Some(&GTK),
             _ => None,
         }
     }
@@ -248,21 +313,36 @@ impl Method {
     pub fn is_standalone_windows(self) -> bool {
         matches!(
             self,
-            Method::StatsWindows | Method::RustWindows | Method::SongFindWindows
+            Method::StatsWindows
+                | Method::RustWindows
+                | Method::SongFindWindows
+                | Method::ElectronWindows
+                | Method::TauriWindows
+                | Method::GtkWindows
         )
     }
 
     pub fn is_standalone_linux(self) -> bool {
         matches!(
             self,
-            Method::StatsLinux | Method::RustLinux | Method::SongFindLinux
+            Method::StatsLinux
+                | Method::RustLinux
+                | Method::SongFindLinux
+                | Method::ElectronLinux
+                | Method::TauriLinux
+                | Method::GtkLinux
         )
     }
 
     pub fn is_standalone_mac(self) -> bool {
         matches!(
             self,
-            Method::StatsMac | Method::RustMac | Method::SongFindMac
+            Method::StatsMac
+                | Method::RustMac
+                | Method::SongFindMac
+                | Method::ElectronMac
+                | Method::TauriMac
+                | Method::GtkMac
         )
     }
 
@@ -289,6 +369,15 @@ impl Method {
             Method::SongFindWindows => Wanted::SongFindWindows,
             Method::SongFindLinux => Wanted::SongFindLinux,
             Method::SongFindMac => Wanted::SongFindMac,
+            Method::ElectronWindows => Wanted::ElectronWindows,
+            Method::ElectronLinux => Wanted::ElectronLinux,
+            Method::ElectronMac => Wanted::ElectronMac,
+            Method::TauriWindows => Wanted::TauriWindows,
+            Method::TauriLinux => Wanted::TauriLinux,
+            Method::TauriMac => Wanted::TauriMac,
+            Method::GtkWindows => Wanted::GtkWindows,
+            Method::GtkLinux => Wanted::GtkLinux,
+            Method::GtkMac => Wanted::GtkMac,
         }
     }
 
@@ -314,15 +403,24 @@ impl Method {
             Method::Flatpak => "Flatpak",
             Method::CliWindows => "folder of its own, on your PATH",
             Method::CliLinux | Method::CliMac => "folder of its own, linked into ~/.local/bin",
-            Method::StatsWindows | Method::RustWindows | Method::SongFindWindows => {
-                "folder of its own, in the Start menu"
-            }
-            Method::StatsLinux | Method::RustLinux | Method::SongFindLinux => {
-                "folder of its own, in the applications menu"
-            }
+            Method::StatsWindows
+            | Method::RustWindows
+            | Method::SongFindWindows
+            | Method::ElectronWindows
+            | Method::TauriWindows
+            | Method::GtkWindows => "folder of its own, in the Start menu",
+            Method::StatsLinux
+            | Method::RustLinux
+            | Method::SongFindLinux
+            | Method::ElectronLinux
+            | Method::TauriLinux
+            | Method::GtkLinux => "folder of its own, in the applications menu",
             Method::StatsMac => "Noctorium Stats.app, in Applications",
             Method::RustMac => "Noctorium Rust.app, in Applications",
             Method::SongFindMac => "Noctorium Song Find.app, in Applications",
+            Method::ElectronMac => "Noctorium Electron.app, in Applications",
+            Method::TauriMac => "Noctorium Tauri.app, in Applications",
+            Method::GtkMac => "Noctorium GTK.app, in Applications",
         }
     }
 
@@ -346,12 +444,23 @@ impl Method {
             | Method::RustWindows
             | Method::RustLinux
             | Method::SongFindWindows
-            | Method::SongFindLinux => "for you alone, no administrator needed",
+            | Method::ElectronWindows
+            | Method::TauriWindows
+            | Method::GtkWindows
+            | Method::SongFindLinux
+            | Method::ElectronLinux
+            | Method::TauriLinux
+            | Method::GtkLinux => "for you alone, no administrator needed",
             Method::StatsMac => "Noctorium Stats.app, copied into Applications as if dragged there",
             Method::RustMac => "Noctorium Rust.app, copied into Applications as if dragged there",
             Method::SongFindMac => {
                 "Noctorium Song Find.app, copied into Applications as if dragged there"
             }
+            Method::ElectronMac => {
+                "Noctorium Electron.app, copied into Applications as if dragged there"
+            }
+            Method::TauriMac => "Noctorium Tauri.app, copied into Applications as if dragged there",
+            Method::GtkMac => "Noctorium GTK.app, copied into Applications as if dragged there",
         }
     }
 }
@@ -741,7 +850,12 @@ pub fn actions_for(
             into: places.mac_applications()?,
         }],
         // Entered in Apps & features by the plan, which knows the version, rather than here.
-        Method::StatsWindows | Method::RustWindows | Method::SongFindWindows => {
+        Method::StatsWindows
+        | Method::RustWindows
+        | Method::SongFindWindows
+        | Method::ElectronWindows
+        | Method::TauriWindows
+        | Method::GtkWindows => {
             let program = method.standalone().expect("a program of its own");
             let folder = places.folder_of(program, true)?;
             vec![
@@ -760,7 +874,12 @@ pub fn actions_for(
         }
         // On PATH as well as in the menu: it is a window, but one somebody may well start from the
         // terminal they were already in, as they would the Noctorium CLI beside it.
-        Method::StatsLinux | Method::RustLinux | Method::SongFindLinux => {
+        Method::StatsLinux
+        | Method::RustLinux
+        | Method::SongFindLinux
+        | Method::ElectronLinux
+        | Method::TauriLinux
+        | Method::GtkLinux => {
             let program = method.standalone().expect("a program of its own");
             let folder = places.folder_of(program, false)?;
             vec![
@@ -778,7 +897,12 @@ pub fn actions_for(
                 },
             ]
         }
-        Method::StatsMac | Method::RustMac | Method::SongFindMac => vec![Action::PlaceZippedApp {
+        Method::StatsMac
+        | Method::RustMac
+        | Method::SongFindMac
+        | Method::ElectronMac
+        | Method::TauriMac
+        | Method::GtkMac => vec![Action::PlaceZippedApp {
             archive: file.to_path_buf(),
             into: places.mac_applications()?,
             app: method
@@ -1020,7 +1144,12 @@ pub fn check_before_download(method: Method) -> Result<(), Problem> {
     match method {
         Method::MacDiskImage => refuse_if_running(),
         Method::WindowsMsi => refuse_if_open_on_windows(),
-        Method::StatsWindows | Method::RustWindows | Method::SongFindWindows => {
+        Method::StatsWindows
+        | Method::RustWindows
+        | Method::SongFindWindows
+        | Method::ElectronWindows
+        | Method::TauriWindows
+        | Method::GtkWindows => {
             refuse_if_standalone_is_open(method.standalone().expect("a program of its own"))
         }
         _ => Ok(()),
@@ -2557,11 +2686,11 @@ pub fn how_to_start(method: Method, places: &Places, user_bin_on_path: bool) -> 
                 .map(|profile| places.show(&profile))
                 .unwrap_or_else(|_| "~/.zprofile".into())
         ),
-        Method::StatsWindows | Method::RustWindows | Method::SongFindWindows => {
+        Method::StatsWindows | Method::RustWindows | Method::SongFindWindows | Method::ElectronWindows | Method::TauriWindows | Method::GtkWindows => {
             let program = method.standalone().expect("a program of its own");
             format!("Start it from the Start menu, where it is {}. {}", program.name, program.afterwards)
         }
-        Method::StatsLinux | Method::RustLinux | Method::SongFindLinux => {
+        Method::StatsLinux | Method::RustLinux | Method::SongFindLinux | Method::ElectronLinux | Method::TauriLinux | Method::GtkLinux => {
             let program = method.standalone().expect("a program of its own");
             format!(
                 "Start it from your applications menu, or run {}. {}",
@@ -2574,7 +2703,7 @@ pub fn how_to_start(method: Method, places: &Places, user_bin_on_path: bool) -> 
             )
         }
         // Quoted, since the name has a space in it and this is for pasting into a terminal.
-        Method::StatsMac | Method::RustMac | Method::SongFindMac => {
+        Method::StatsMac | Method::RustMac | Method::SongFindMac | Method::ElectronMac | Method::TauriMac | Method::GtkMac => {
             let program = method.standalone().expect("a program of its own");
             format!(
                 "Start it from Launchpad or Spotlight, or with open \"{}\". {}",

@@ -206,6 +206,18 @@ pub enum Wanted {
     SongFindLinux,
     /// `noctorium-song-find-<version>-macos-arm64.zip`, or `-macos-x64.zip`: `Noctorium Song Find.app`.
     SongFindMac,
+    /// `noctorium-electron-<version>-windows-x64.zip`, `-linux-x64.tar.gz`, `-macos-arm64.zip` or
+    /// `-macos-x64.zip`: Noctorium Electron, with its engine inside. Likewise `noctorium-tauri-` and, for
+    /// Linux alone, `noctorium-gtk-`.
+    ElectronWindows,
+    ElectronLinux,
+    ElectronMac,
+    TauriWindows,
+    TauriLinux,
+    TauriMac,
+    GtkWindows,
+    GtkLinux,
+    GtkMac,
 }
 
 impl Wanted {
@@ -270,6 +282,34 @@ impl Wanted {
                 "noctorium-song-find-",
                 format!("-macos-{}.zip", arch.windows()),
             ),
+            // Noctorium Electron, Tauri and GTK the same way.
+            Wanted::ElectronWindows => (
+                "noctorium-electron-",
+                format!("-windows-{}.zip", arch.windows()),
+            ),
+            Wanted::ElectronLinux => (
+                "noctorium-electron-",
+                format!("-linux-{}.tar.gz", arch.windows()),
+            ),
+            Wanted::ElectronMac => (
+                "noctorium-electron-",
+                format!("-macos-{}.zip", arch.windows()),
+            ),
+            Wanted::TauriWindows => (
+                "noctorium-tauri-",
+                format!("-windows-{}.zip", arch.windows()),
+            ),
+            Wanted::TauriLinux => (
+                "noctorium-tauri-",
+                format!("-linux-{}.tar.gz", arch.windows()),
+            ),
+            Wanted::TauriMac => ("noctorium-tauri-", format!("-macos-{}.zip", arch.windows())),
+            Wanted::GtkWindows => ("noctorium-gtk-", format!("-windows-{}.zip", arch.windows())),
+            Wanted::GtkLinux => (
+                "noctorium-gtk-",
+                format!("-linux-{}.tar.gz", arch.windows()),
+            ),
+            Wanted::GtkMac => ("noctorium-gtk-", format!("-macos-{}.zip", arch.windows())),
         }
     }
 
@@ -497,6 +537,15 @@ mod tests {
         Wanted::SongFindWindows,
         Wanted::SongFindLinux,
         Wanted::SongFindMac,
+        Wanted::ElectronWindows,
+        Wanted::ElectronLinux,
+        Wanted::ElectronMac,
+        Wanted::TauriWindows,
+        Wanted::TauriLinux,
+        Wanted::TauriMac,
+        Wanted::GtkWindows,
+        Wanted::GtkLinux,
+        Wanted::GtkMac,
     ];
 
     fn picked(release: &Release, wanted: Wanted, arch: Arch) -> Option<&str> {
@@ -649,7 +698,21 @@ mod tests {
                 (Wanted::StatsWindows | Wanted::StatsLinux | Wanted::StatsMac, _) => None,
                 // And Noctorium Rust later still.
                 (Wanted::RustWindows | Wanted::RustLinux | Wanted::RustMac, _) => None,
-                (Wanted::SongFindWindows | Wanted::SongFindLinux | Wanted::SongFindMac, _) => None,
+                (
+                    Wanted::SongFindWindows
+                    | Wanted::ElectronWindows
+                    | Wanted::TauriWindows
+                    | Wanted::GtkWindows
+                    | Wanted::SongFindLinux
+                    | Wanted::ElectronLinux
+                    | Wanted::TauriLinux
+                    | Wanted::GtkLinux
+                    | Wanted::SongFindMac
+                    | Wanted::ElectronMac
+                    | Wanted::TauriMac
+                    | Wanted::GtkMac,
+                    _,
+                ) => None,
             }
         };
         for arch in [Arch::X86_64, Arch::Aarch64] {
@@ -740,7 +803,21 @@ mod tests {
                 (Wanted::StatsLinux, _) => Some("noctorium-stats-0.13.0-linux-x64.tar.gz"),
                 (Wanted::StatsMac, _) => Some("noctorium-stats-0.13.0-macos-x64.zip"),
                 (Wanted::RustWindows | Wanted::RustLinux | Wanted::RustMac, _) => None,
-                (Wanted::SongFindWindows | Wanted::SongFindLinux | Wanted::SongFindMac, _) => None,
+                (
+                    Wanted::SongFindWindows
+                    | Wanted::ElectronWindows
+                    | Wanted::TauriWindows
+                    | Wanted::GtkWindows
+                    | Wanted::SongFindLinux
+                    | Wanted::ElectronLinux
+                    | Wanted::TauriLinux
+                    | Wanted::GtkLinux
+                    | Wanted::SongFindMac
+                    | Wanted::ElectronMac
+                    | Wanted::TauriMac
+                    | Wanted::GtkMac,
+                    _,
+                ) => None,
             }
         };
         for arch in [Arch::X86_64, Arch::Aarch64] {
