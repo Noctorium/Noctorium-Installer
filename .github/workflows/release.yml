@@ -31,7 +31,7 @@ on:
       version:
         description: 'Version to build, without the leading v (e.g. 1.2.3)'
         required: true
-        default: '0.45.0'
+        default: '0.45.1'
       desktop_ref:
         description: 'Noctorium-Desktop branch, tag or commit to build'
         required: false
@@ -577,7 +577,7 @@ jobs:
             | Noctorium Electron: the whole player in its own window, on Noctorium's Kotlin engine | `noctorium-electron-*-windows-x64-setup.exe`, `noctorium-electron-*-linux-x64.AppImage`, `noctorium-electron-*-macos-arm64.dmg`, `noctorium-electron-*-macos-x64.dmg`, or the installers |
             | Noctorium Tauri: the same, in a small native window | `noctorium-tauri-*-windows-x64-setup.exe`, `noctorium-tauri-*-linux-x64.deb`, `noctorium-tauri-*-macos-arm64.dmg`, `noctorium-tauri-*-macos-x64.dmg`, or the installers |
             | Noctorium GTK: the same, in a GTK 4 window for Linux, with mpv and yt-dlp inside | `noctorium-gtk-*-linux-x64.tar.gz`, or the installers |
-            | Noctorium WinUI: the same, in a native WinUI 3 window for Windows | `noctorium-winui-*-windows-x64.zip` |
+            | Noctorium WinUI: the same, in a native WinUI 3 window for Windows | `noctorium-winui-*-windows-x64.zip`, or the installers |
             | Noctorium Rust: the same player written in Rust, one native program | `noctorium-rust-*-windows-x64.zip`, `noctorium-rust-*-linux-x64.tar.gz`, `noctorium-rust-*-macos-arm64.zip`, `noctorium-rust-*-macos-x64.zip` |
             | Noctorium Song Find: which song is playing, from the microphone or the computer's own sound | `noctorium-song-find-*-windows-x64.zip`, `noctorium-song-find-*-linux-x64.tar.gz`, `noctorium-song-find-*-macos-arm64.zip`, `noctorium-song-find-*-macos-x64.zip`, and for Android `Noctorium-Song-Find-*.apk` |
 
@@ -591,7 +591,7 @@ jobs:
             | macOS | the disk image is the installer | `noctorium-installer-cli-macos`, for Apple silicon and Intel |
             | Android, phones, TVs and cars | `Noctorium-Installer-android.apk` | |
 
-            The installers offer Noctorium, the Noctorium CLI, Noctorium Stats, Noctorium Rust, Noctorium Song Find, Noctorium Electron, Noctorium Tauri and Noctorium GTK, any or all of them. The
+            The installers offer Noctorium, the Noctorium CLI, Noctorium Stats, Noctorium Rust, Noctorium Song Find, Noctorium Electron, Noctorium Tauri, Noctorium GTK and Noctorium WinUI, any or all of them. The
             terminal installer asks which and which format, or takes `--product`, `--yes` and the
             defaults; `--help` says the rest.
 

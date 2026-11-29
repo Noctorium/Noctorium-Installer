@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 
 pub const USAGE: &str = "\
 Installs Noctorium, the music player, the Noctorium CLI, Noctorium Stats, Noctorium Rust, Noctorium
-Song Find, Noctorium Electron, Noctorium Tauri or Noctorium GTK -- any or all
+Song Find, Noctorium Electron, Noctorium Tauri, Noctorium GTK or Noctorium WinUI -- any or all
 of them -- from the latest release on GitHub. It shows what it found and asks before it changes
 anything; every question has a default, which --yes takes.
 
@@ -24,7 +24,7 @@ Usage: noctorium-installer-cli [options]
 
   -y, --yes             ask nothing: take the defaults and install
       --product WHAT    desktop (the default), cli, stats, rust, song-find, electron, tauri, gtk,
-                        both (Noctorium and the CLI) or all,
+                        winui, both (Noctorium and the CLI) or all,
                         or several joined by commas, such as desktop,stats
       --format HOW      Linux only: auto (the default), deb, rpm, arch, appimage or flatpak
       --wizard          Windows only: open the Noctorium setup's own wizard, to choose the folder it goes
@@ -179,7 +179,7 @@ pub fn parse(arguments: &[String]) -> Result<Request, UsageError> {
                 args.no_color = true
             }
             "--product" => {
-                let word = value("a product: desktop, cli, stats, rust, song-find, electron, tauri, gtk, both or all")?;
+                let word = value("a product: desktop, cli, stats, rust, song-find, electron, tauri, gtk, winui, both or all")?;
                 args.products = Some(parse_products("--product", &word)?);
             }
             "--format" => {
@@ -219,7 +219,7 @@ pub fn parse(arguments: &[String]) -> Result<Request, UsageError> {
 fn parse_products(from: &str, words: &str) -> Result<Products, UsageError> {
     Products::parse(words).ok_or_else(|| {
         UsageError(format!(
-            "{from} takes desktop, cli, stats, rust, song-find, electron, tauri, gtk, both (Noctorium and the CLI) or all, or several joined \
+            "{from} takes desktop, cli, stats, rust, song-find, electron, tauri, gtk, winui, both (Noctorium and the CLI) or all, or several joined \
              by commas, such as desktop,stats -- not \"{words}\"."
         ))
     })
@@ -508,6 +508,7 @@ fn show_files(term: &Term, found: &Found) {
         .chain(flow::electron_asset(found).map(|a| (a.name.clone(), "Noctorium Electron")))
         .chain(flow::tauri_asset(found).map(|a| (a.name.clone(), "Noctorium Tauri")))
         .chain(flow::gtk_asset(found).map(|a| (a.name.clone(), "Noctorium GTK")))
+        .chain(flow::winui_asset(found).map(|a| (a.name.clone(), "Noctorium WinUI")))
         .collect();
     let width = found
         .release
@@ -535,7 +536,7 @@ fn show_files(term: &Term, found: &Found) {
 
 /// The products, as a menu. The first three are what they were before Noctorium Stats, so an answer that
 /// was right then is right now -- 3 is still Noctorium and the CLI -- Stats is the fourth and Noctorium Rust
-/// the fifth, Noctorium Song Find the sixth, then Electron, Tauri and GTK; several numbers together choose
+/// the fifth, Noctorium Song Find the sixth, then Electron, Tauri, GTK and WinUI; several numbers together choose
 /// all of them.
 fn choose_products(term: &Term, found: &Found) -> Result<Products, Failure> {
     let cli = flow::cli_asset(found).map(|a| a.size);
@@ -545,6 +546,7 @@ fn choose_products(term: &Term, found: &Found) -> Result<Products, Failure> {
     let electron = flow::electron_asset(found).map(|a| a.size);
     let tauri = flow::tauri_asset(found).map(|a| a.size);
     let gtk = flow::gtk_asset(found).map(|a| a.size);
+    let winui = flow::winui_asset(found).map(|a| a.size);
     // What this machine would download for Noctorium, which on Linux is the format auto would pick.
     let desktop = flow::offers(found)
         .into_iter()
@@ -620,8 +622,20 @@ fn choose_products(term: &Term, found: &Found) -> Result<Products, Failure> {
             }),
             recommended: false,
         },
+        Choice {
+            label: "Noctorium WinUI".into(),
+            detail: sized("the whole player, in a native Windows window", winui),
+            unavailable: winui.is_none().then(|| {
+                if found.system.os == Os::Windows {
+                    missing.clone()
+                } else {
+                    "For Windows alone.".to_string()
+                }
+            }),
+            recommended: false,
+        },
     ];
-    const PICKS: [Products; 9] = [
+    const PICKS: [Products; 10] = [
         Products::DESKTOP,
         Products::CLI,
         Products::BOTH,
@@ -631,6 +645,7 @@ fn choose_products(term: &Term, found: &Found) -> Result<Products, Failure> {
         Products::ELECTRON,
         Products::TAURI,
         Products::GTK,
+        Products::WINUI,
     ];
     let picked = term.menu("What would you like to install?", &choices, 0, true)?;
     Ok(picked
@@ -1849,8 +1864,9 @@ mod tests {
 
     #[test]
     fn a_flag_without_its_value_says_what_it_wanted() {
-        assert!(refused("--product")
-            .contains("desktop, cli, stats, rust, song-find, electron, tauri, gtk, both or all"));
+        assert!(refused("--product").contains(
+            "desktop, cli, stats, rust, song-find, electron, tauri, gtk, winui, both or all"
+        ));
         assert!(refused("--format --yes").contains("auto, deb, rpm"));
         let why = refused("--version");
         assert!(
@@ -1912,7 +1928,7 @@ mod tests {
         assert!(USAGE.contains("NOCTORIUM_PRODUCT"));
         assert!(USAGE.contains(
             "desktop (the default), cli, stats, rust, song-find, electron, tauri, gtk,
-                        both (Noctorium and the CLI) or all,"
+                        winui, both (Noctorium and the CLI) or all,"
         ));
         // The usage is printed into terminals as narrow as a hundred and ten columns.
         for line in USAGE.lines() {

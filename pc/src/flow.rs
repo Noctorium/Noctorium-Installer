@@ -32,11 +32,12 @@ pub enum Product {
     /// Noctorium Song Find: which song is playing, from the microphone or the computer's own sound --
     /// installed as Noctorium Stats is.
     SongFind,
-    /// Noctorium Electron, Tauri and GTK: the whole player in a window of its own, on the Kotlin engine
-    /// they carry -- installed as Noctorium Stats is. GTK is for Linux alone.
+    /// Noctorium Electron, Tauri, GTK and WinUI: the whole player in a window of its own, on the Kotlin
+    /// engine they carry -- installed as Noctorium Stats is. GTK is for Linux alone, WinUI for Windows.
     Electron,
     Tauri,
     Gtk,
+    Winui,
 }
 
 impl Product {
@@ -50,11 +51,12 @@ impl Product {
             Product::Electron => "Noctorium Electron",
             Product::Tauri => "Noctorium Tauri",
             Product::Gtk => "Noctorium GTK",
+            Product::Winui => "Noctorium WinUI",
         }
     }
 
     /// All of them, in the order they are offered, planned and listed.
-    pub const ALL: [Product; 8] = [
+    pub const ALL: [Product; 9] = [
         Product::Desktop,
         Product::Cli,
         Product::Stats,
@@ -63,6 +65,7 @@ impl Product {
         Product::Electron,
         Product::Tauri,
         Product::Gtk,
+        Product::Winui,
     ];
 }
 
@@ -77,6 +80,7 @@ pub struct Products {
     pub electron: bool,
     pub tauri: bool,
     pub gtk: bool,
+    pub winui: bool,
 }
 
 impl Default for Products {
@@ -95,6 +99,7 @@ impl Products {
         electron: false,
         tauri: false,
         gtk: false,
+        winui: false,
     };
     pub const CLI: Products = Products {
         desktop: false,
@@ -105,6 +110,7 @@ impl Products {
         electron: false,
         tauri: false,
         gtk: false,
+        winui: false,
     };
     pub const STATS: Products = Products {
         desktop: false,
@@ -115,6 +121,7 @@ impl Products {
         electron: false,
         tauri: false,
         gtk: false,
+        winui: false,
     };
     /// Noctorium and the Noctorium CLI, which is what `both` meant before there were three, and still
     /// means: a script written then installs now what it installed then.
@@ -127,6 +134,7 @@ impl Products {
         electron: false,
         tauri: false,
         gtk: false,
+        winui: false,
     };
     pub const RUST: Products = Products {
         desktop: false,
@@ -137,6 +145,7 @@ impl Products {
         electron: false,
         tauri: false,
         gtk: false,
+        winui: false,
     };
     pub const SONG_FIND: Products = Products {
         desktop: false,
@@ -147,6 +156,7 @@ impl Products {
         electron: false,
         tauri: false,
         gtk: false,
+        winui: false,
     };
     pub const ELECTRON: Products = Products {
         electron: true,
@@ -160,6 +170,10 @@ impl Products {
         gtk: true,
         ..Products::NONE
     };
+    pub const WINUI: Products = Products {
+        winui: true,
+        ..Products::NONE
+    };
     const NONE: Products = Products {
         desktop: false,
         cli: false,
@@ -169,6 +183,7 @@ impl Products {
         electron: false,
         tauri: false,
         gtk: false,
+        winui: false,
     };
     pub const ALL: Products = Products {
         desktop: true,
@@ -179,6 +194,7 @@ impl Products {
         electron: true,
         tauri: true,
         gtk: true,
+        winui: true,
     };
 
     pub fn each(self) -> Vec<Product> {
@@ -188,7 +204,7 @@ impl Products {
             .collect()
     }
 
-    /// What `--product` takes: `desktop`, `cli`, `stats`, `rust`, `song-find`, `electron`, `tauri`, `gtk`, `both` (Noctorium and the CLI)
+    /// What `--product` takes: `desktop`, `cli`, `stats`, `rust`, `song-find`, `electron`, `tauri`, `gtk`, `winui`, `both` (Noctorium and the CLI)
     /// or `all`,
     /// or several of them joined by commas or plus signs -- `desktop,stats`. Nothing for a word it does not
     /// know, or for nothing at all.
@@ -204,6 +220,7 @@ impl Products {
                 "electron" => Products::ELECTRON,
                 "tauri" => Products::TAURI,
                 "gtk" => Products::GTK,
+                "winui" => Products::WINUI,
                 "both" => Products::BOTH,
                 "all" => Products::ALL,
                 _ => return None,
@@ -224,6 +241,7 @@ impl Products {
         electron: bool,
         tauri: bool,
         gtk: bool,
+        winui: bool,
     ) -> Option<Products> {
         let products = Products {
             desktop,
@@ -234,6 +252,7 @@ impl Products {
             electron,
             tauri,
             gtk,
+            winui,
         };
         (!products.is_empty()).then_some(products)
     }
@@ -248,6 +267,7 @@ impl Products {
             Product::Electron => self.electron,
             Product::Tauri => self.tauri,
             Product::Gtk => self.gtk,
+            Product::Winui => self.winui,
         }
     }
 
@@ -262,6 +282,7 @@ impl Products {
             electron: self.electron || other.electron,
             tauri: self.tauri || other.tauri,
             gtk: self.gtk || other.gtk,
+            winui: self.winui || other.winui,
         }
     }
 
@@ -274,6 +295,7 @@ impl Products {
             && !self.electron
             && !self.tauri
             && !self.gtk
+            && !self.winui
     }
 
     pub fn count(self) -> usize {
@@ -290,6 +312,7 @@ impl Products {
             electron: false,
             tauri: false,
             gtk: false,
+            winui: false,
         }
     }
 }
@@ -345,14 +368,17 @@ impl Format {
             | Method::ElectronWindows
             | Method::TauriWindows
             | Method::GtkWindows
+            | Method::WinuiWindows
             | Method::SongFindLinux
             | Method::ElectronLinux
             | Method::TauriLinux
             | Method::GtkLinux
+            | Method::WinuiLinux
             | Method::SongFindMac
             | Method::ElectronMac
             | Method::TauriMac
-            | Method::GtkMac => Format::Auto,
+            | Method::GtkMac
+            | Method::WinuiMac => Format::Auto,
         }
     }
 }
@@ -555,6 +581,10 @@ pub fn gtk_asset(found: &Found) -> Option<&Asset> {
     standalone_asset(&install::GTK, found)
 }
 
+pub fn winui_asset(found: &Found) -> Option<&Asset> {
+    standalone_asset(&install::WINUI, found)
+}
+
 fn standalone_asset<'a>(program: &install::Standalone, found: &'a Found) -> Option<&'a Asset> {
     let arch = found.system.arch?;
     found.release.asset_for(
@@ -715,12 +745,13 @@ pub fn plan(found: &Found, options: Options) -> Result<Plan, Problem> {
                     continue;
                 }
             },
-            // As Song Find: every release before 0.44.2 has no archive of theirs.
-            Product::Electron | Product::Tauri | Product::Gtk => {
+            // As Song Find: every release before 0.44.2 has no archive of theirs, nor before 0.45.0 of WinUI's.
+            Product::Electron | Product::Tauri | Product::Gtk | Product::Winui => {
                 let program = match product {
                     Product::Electron => &install::ELECTRON,
                     Product::Tauri => &install::TAURI,
-                    _ => &install::GTK,
+                    Product::Gtk => &install::GTK,
+                    _ => &install::WINUI,
                 };
                 match standalone_method(program, found, arch) {
                     Some(chosen) => chosen,
@@ -730,8 +761,20 @@ pub fn plan(found: &Found, options: Options) -> Result<Plan, Problem> {
                         );
                         continue;
                     }
+                    None if product == Product::Winui && system.os != Os::Windows => {
+                        notes.push(
+                            "Noctorium WinUI is for Windows alone, so it is left out here."
+                                .to_string(),
+                        );
+                        continue;
+                    }
                     None => {
-                        notes.push(left_out(program, found, "0.44.2"));
+                        let first = if product == Product::Winui {
+                            "0.45.0"
+                        } else {
+                            "0.44.2"
+                        };
+                        notes.push(left_out(program, found, first));
                         continue;
                     }
                 }
@@ -772,6 +815,7 @@ pub fn plan(found: &Found, options: Options) -> Result<Plan, Problem> {
                     | Method::ElectronMac
                     | Method::TauriMac
                     | Method::GtkMac
+                    | Method::WinuiMac
             )
         {
             if let Some(user) = &system.sudo_user {
@@ -810,6 +854,7 @@ pub fn plan(found: &Found, options: Options) -> Result<Plan, Problem> {
                 | Method::ElectronMac
                 | Method::TauriMac
                 | Method::GtkMac
+                | Method::WinuiMac
         ) {
             if let Some(folder) = &found.places.applications {
                 if folder != Path::new("/Applications") {
@@ -2023,27 +2068,27 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  noctorium-cli-
     #[test]
     fn the_windows_choice_is_any_of_them_but_none() {
         assert_eq!(
-            Products::from_choice(true, false, false, false, false, false, false, false),
+            Products::from_choice(true, false, false, false, false, false, false, false, false),
             Some(Products::DESKTOP)
         );
         assert_eq!(
-            Products::from_choice(false, true, false, false, false, false, false, false),
+            Products::from_choice(false, true, false, false, false, false, false, false, false),
             Some(Products::CLI)
         );
         assert_eq!(
-            Products::from_choice(true, true, false, false, false, false, false, false),
+            Products::from_choice(true, true, false, false, false, false, false, false, false),
             Some(Products::BOTH)
         );
         assert_eq!(
-            Products::from_choice(false, false, true, false, false, false, false, false),
+            Products::from_choice(false, false, true, false, false, false, false, false, false),
             Some(Products::STATS)
         );
         assert_eq!(
-            Products::from_choice(true, true, true, true, true, true, true, true),
+            Products::from_choice(true, true, true, true, true, true, true, true, true),
             Some(Products::ALL)
         );
         assert_eq!(
-            Products::from_choice(false, false, false, false, false, false, false, false),
+            Products::from_choice(false, false, false, false, false, false, false, false, false),
             None
         );
         assert!(Products::BOTH.includes(Product::Cli));
@@ -2060,6 +2105,7 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  noctorium-cli-
                 Product::Electron,
                 Product::Tauri,
                 Product::Gtk,
+                Product::Winui,
             ],
             "always in the same order, whatever order they were asked for in"
         );
@@ -2083,6 +2129,7 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  noctorium-cli-
                 electron: false,
                 tauri: false,
                 gtk: false,
+                winui: false,
             })
         );
         assert_eq!(
@@ -2096,10 +2143,11 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  noctorium-cli-
                 electron: false,
                 tauri: false,
                 gtk: false,
+                winui: false,
             })
         );
         assert_eq!(
-            Products::parse("both,stats,rust,song-find,electron,tauri,gtk"),
+            Products::parse("both,stats,rust,song-find,electron,tauri,gtk,winui"),
             Some(Products::ALL)
         );
         assert_eq!(Products::parse("song-find"), Some(Products::SONG_FIND));
@@ -2115,10 +2163,11 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  noctorium-cli-
                 electron: false,
                 tauri: false,
                 gtk: false,
+                winui: false,
             })
         );
         assert_eq!(
-            Products::from_choice(false, false, false, true, false, false, false, false),
+            Products::from_choice(false, false, false, true, false, false, false, false, false),
             Some(Products::RUST)
         );
         assert_eq!(
@@ -2363,7 +2412,74 @@ c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2  noctorium-gtk-
             Some(Products::TAURI.with(Products::GTK))
         );
         let all = Products::parse("all").expect("all");
-        assert!(all.electron && all.tauri && all.gtk);
+        assert!(all.electron && all.tauri && all.gtk && all.winui);
+        assert_eq!(Products::parse("winui"), Some(Products::WINUI));
+    }
+
+    // ------------------------------------------------------------ Noctorium WinUI
+
+    /// A release with Noctorium WinUI beside the other three, as 0.45.0 is.
+    fn with_winui(found: Found) -> Found {
+        let mut found = with_shells(found);
+        found
+            .release
+            .assets
+            .extend(release(&["noctorium-winui-0.45.0-windows-x64.zip"]).assets);
+        found.checksums = found.checksums.map(|sums| {
+            format!("{sums}d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1  noctorium-winui-0.45.0-windows-x64.zip\n")
+        });
+        found
+    }
+
+    #[test]
+    fn windows_unpacks_winui_into_a_folder_of_its_own_in_the_start_menu() {
+        let mut found = with_winui(found(windows(), ON_WINDOWS));
+        found.places.start_menu = Some(r"C:\Start".into());
+        let plan = plan(&found, only(Products::WINUI)).expect("should plan");
+        let item = &plan.items[0];
+        assert_eq!(item.method, Method::WinuiWindows);
+        assert_eq!(item.asset.name, "noctorium-winui-0.45.0-windows-x64.zip");
+        assert_eq!(item.published, "d1".repeat(32));
+        let folder = PathBuf::from(r"C:\Users\Sam\AppData\Local\Programs").join("Noctorium WinUI");
+        assert!(matches!(
+            &item.actions[0],
+            Action::UnpackStats { program, into, .. }
+                if std::ptr::eq(*program, &install::WINUI) && *into == folder
+        ));
+        assert!(matches!(&item.actions[1], Action::StartMenuShortcut { .. }));
+    }
+
+    #[test]
+    fn winui_is_left_out_of_linux_with_a_word_and_the_rest_goes_ahead() {
+        let found = with_winui(found(
+            linux(Some(Family::Debian), Some(PackageManager::Apt)),
+            ALL,
+        ));
+        let plan =
+            plan(&found, only(Products::WINUI.with(Products::GTK))).expect("should plan the rest");
+        let products: Vec<Product> = plan.items.iter().map(|i| i.product).collect();
+        assert_eq!(products, vec![Product::Gtk]);
+        assert!(
+            plan.notes.iter().any(|n| n.contains("for Windows alone")),
+            "{:?}",
+            plan.notes
+        );
+    }
+
+    #[test]
+    fn a_release_before_winui_leaves_it_out_with_a_word() {
+        let mut found = with_shells(found(windows(), ON_WINDOWS));
+        found.places.start_menu = Some(r"C:\Start".into());
+        let plan = plan(&found, only(Products::ELECTRON.with(Products::WINUI)))
+            .expect("should plan the rest");
+        assert!(!plan.items.iter().any(|i| i.product == Product::Winui));
+        assert!(
+            plan.notes
+                .iter()
+                .any(|n| n.contains("Noctorium WinUI") && n.contains("0.45.0")),
+            "{:?}",
+            plan.notes
+        );
     }
 
     // ------------------------------------------------------------ Noctorium Rust

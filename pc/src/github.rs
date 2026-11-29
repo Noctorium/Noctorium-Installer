@@ -207,8 +207,8 @@ pub enum Wanted {
     /// `noctorium-song-find-<version>-macos-arm64.zip`, or `-macos-x64.zip`: `Noctorium Song Find.app`.
     SongFindMac,
     /// `noctorium-electron-<version>-windows-x64.zip`, `-linux-x64.tar.gz`, `-macos-arm64.zip` or
-    /// `-macos-x64.zip`: Noctorium Electron, with its engine inside. Likewise `noctorium-tauri-` and, for
-    /// Linux alone, `noctorium-gtk-`.
+    /// `-macos-x64.zip`: Noctorium Electron, with its engine inside. Likewise `noctorium-tauri-`, and, for
+    /// Linux alone, `noctorium-gtk-`, and for Windows alone, `noctorium-winui-`.
     ElectronWindows,
     ElectronLinux,
     ElectronMac,
@@ -216,8 +216,11 @@ pub enum Wanted {
     TauriLinux,
     TauriMac,
     GtkWindows,
+    WinuiWindows,
     GtkLinux,
+    WinuiLinux,
     GtkMac,
+    WinuiMac,
 }
 
 impl Wanted {
@@ -282,7 +285,7 @@ impl Wanted {
                 "noctorium-song-find-",
                 format!("-macos-{}.zip", arch.windows()),
             ),
-            // Noctorium Electron, Tauri and GTK the same way.
+            // Noctorium Electron, Tauri, GTK and WinUI the same way.
             Wanted::ElectronWindows => (
                 "noctorium-electron-",
                 format!("-windows-{}.zip", arch.windows()),
@@ -305,11 +308,20 @@ impl Wanted {
             ),
             Wanted::TauriMac => ("noctorium-tauri-", format!("-macos-{}.zip", arch.windows())),
             Wanted::GtkWindows => ("noctorium-gtk-", format!("-windows-{}.zip", arch.windows())),
+            Wanted::WinuiWindows => (
+                "noctorium-winui-",
+                format!("-windows-{}.zip", arch.windows()),
+            ),
             Wanted::GtkLinux => (
                 "noctorium-gtk-",
                 format!("-linux-{}.tar.gz", arch.windows()),
             ),
+            Wanted::WinuiLinux => (
+                "noctorium-winui-",
+                format!("-linux-{}.tar.gz", arch.windows()),
+            ),
             Wanted::GtkMac => ("noctorium-gtk-", format!("-macos-{}.zip", arch.windows())),
+            Wanted::WinuiMac => ("noctorium-winui-", format!("-macos-{}.zip", arch.windows())),
         }
     }
 
@@ -544,8 +556,11 @@ mod tests {
         Wanted::TauriLinux,
         Wanted::TauriMac,
         Wanted::GtkWindows,
+        Wanted::WinuiWindows,
         Wanted::GtkLinux,
+        Wanted::WinuiLinux,
         Wanted::GtkMac,
+        Wanted::WinuiMac,
     ];
 
     fn picked(release: &Release, wanted: Wanted, arch: Arch) -> Option<&str> {
@@ -703,14 +718,17 @@ mod tests {
                     | Wanted::ElectronWindows
                     | Wanted::TauriWindows
                     | Wanted::GtkWindows
+                    | Wanted::WinuiWindows
                     | Wanted::SongFindLinux
                     | Wanted::ElectronLinux
                     | Wanted::TauriLinux
                     | Wanted::GtkLinux
+                    | Wanted::WinuiLinux
                     | Wanted::SongFindMac
                     | Wanted::ElectronMac
                     | Wanted::TauriMac
-                    | Wanted::GtkMac,
+                    | Wanted::GtkMac
+                    | Wanted::WinuiMac,
                     _,
                 ) => None,
             }
@@ -808,14 +826,17 @@ mod tests {
                     | Wanted::ElectronWindows
                     | Wanted::TauriWindows
                     | Wanted::GtkWindows
+                    | Wanted::WinuiWindows
                     | Wanted::SongFindLinux
                     | Wanted::ElectronLinux
                     | Wanted::TauriLinux
                     | Wanted::GtkLinux
+                    | Wanted::WinuiLinux
                     | Wanted::SongFindMac
                     | Wanted::ElectronMac
                     | Wanted::TauriMac
-                    | Wanted::GtkMac,
+                    | Wanted::GtkMac
+                    | Wanted::WinuiMac,
                     _,
                 ) => None,
             }

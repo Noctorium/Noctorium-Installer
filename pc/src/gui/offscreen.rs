@@ -399,6 +399,7 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
                         electron: false,
                         tauri: false,
                         gtk: false,
+                        winui: false,
                         wizard: true,
                     },
                 )
@@ -418,6 +419,7 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
                         electron: false,
                         tauri: false,
                         gtk: false,
+                        winui: false,
                         wizard: false,
                     },
                 )
@@ -437,6 +439,7 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
                         electron: false,
                         tauri: false,
                         gtk: false,
+                        winui: false,
                         wizard: false,
                     },
                 )
@@ -456,6 +459,7 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
                         electron: false,
                         tauri: false,
                         gtk: false,
+                        winui: false,
                         wizard: false,
                     },
                 )
@@ -475,6 +479,7 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
                         electron: false,
                         tauri: false,
                         gtk: false,
+                        winui: false,
                         wizard: false,
                     },
                 )
@@ -494,6 +499,7 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
                         electron: false,
                         tauri: false,
                         gtk: false,
+                        winui: false,
                         wizard: false,
                     },
                 )
@@ -513,6 +519,7 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
                         electron: false,
                         tauri: false,
                         gtk: false,
+                        winui: false,
                         wizard: false,
                     },
                 )
@@ -642,9 +649,9 @@ fn stages() -> Vec<(&'static str, MakeStage)> {
 fn draw(name: &str, stage: &dyn Fn() -> Stage, paint: bool) -> Picture {
     let mut gui: Option<Gui> = None;
     let size = if name.contains("linux") {
-        egui::vec2(470.0, 665.0)
+        egui::vec2(470.0, 690.0)
     } else {
-        egui::vec2(SIZE[0], 615.0)
+        egui::vec2(SIZE[0], 640.0)
     };
     render(size, 1.5, paint, |ctx| {
         let gui = gui.get_or_insert_with(|| gui_at(ctx, |_| stage()));
@@ -678,20 +685,21 @@ fn every_stage_lays_out() {
     }
 }
 
-/// The choice, as somebody who cannot see it is told of it: eight boxes, each saying what it is and how
+/// The choice, as somebody who cannot see it is told of it: nine boxes, each saying what it is and how
 /// big -- or, for the ones against a release from before them, that they are not in it, and for GTK away
-/// from Linux that it is for Linux alone -- Noctorium ticked to begin with, and on Windows a ninth, for the
+/// from Linux that it is for Linux alone -- Noctorium ticked to begin with, and on Windows a tenth, for the
 /// folder, not ticked.
 #[test]
 fn the_choice_of_products_is_told_to_a_screen_reader_whole() {
     let picture = draw("ready", &|| choosing(Os::Windows, Wanted::default()), false);
     let boxes = picture.checkboxes();
-    assert_eq!(boxes.len(), 9, "{boxes:?}");
+    assert_eq!(boxes.len(), 10, "{boxes:?}");
     for later in [
         "Noctorium Rust",
         "Noctorium Song Find",
         "Noctorium Electron",
         "Noctorium Tauri",
+        "Noctorium WinUI",
     ] {
         assert!(
             boxes
@@ -711,9 +719,7 @@ fn the_choice_of_products_is_told_to_a_screen_reader_whole() {
             .unwrap_or_else(|| panic!("{boxes:?}"))
             .clone()
     };
-    let (desktop, ticked, enabled) = find(&|label| {
-        label.starts_with("Noctorium   ")
-    });
+    let (desktop, ticked, enabled) = find(&|label| label.starts_with("Noctorium   "));
     assert!(
         desktop.contains("the music player") && desktop.contains("327 MB"),
         "{desktop}"
@@ -745,6 +751,7 @@ fn both_chosen_says_both_and_their_size_together() {
         electron: false,
         tauri: false,
         gtk: false,
+        winui: false,
         wizard: false,
     };
     let picture = draw("both", &|| choosing(Os::Windows, both), false);
@@ -760,6 +767,7 @@ fn both_chosen_says_both_and_their_size_together() {
         electron: false,
         tauri: false,
         gtk: false,
+        winui: false,
         wizard: false,
     };
     let picture = draw("none", &|| choosing(Os::Windows, none), false);
@@ -767,7 +775,7 @@ fn both_chosen_says_both_and_their_size_together() {
         picture.says("Choose Noctorium, the Noctorium CLI or Noctorium Stats -- or more than one.")
     );
     // Nothing to choose the folder of.
-    assert_eq!(picture.checkboxes().len(), 8);
+    assert_eq!(picture.checkboxes().len(), 9);
 
     let all = Wanted {
         desktop: true,
@@ -778,6 +786,7 @@ fn both_chosen_says_both_and_their_size_together() {
         electron: false,
         tauri: false,
         gtk: false,
+        winui: false,
         wizard: false,
     };
     let picture = draw("all", &|| choosing(Os::Windows, all), false);
@@ -830,6 +839,7 @@ fn a_release_without_stats_says_so_and_installs_the_rest() {
         electron: false,
         tauri: false,
         gtk: false,
+        winui: false,
         wizard: false,
     };
     let picture = draw(

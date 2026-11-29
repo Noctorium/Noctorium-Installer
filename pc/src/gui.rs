@@ -35,7 +35,7 @@ const ON_ACCENT: egui::Color32 = egui::Color32::from_rgb(0x1A, 0x14, 0x25);
 
 /// The window's size. Taller on Linux, which has a row for choosing the format; the content scrolls if a
 /// release ever has more to say than fits.
-const SIZE: [f32; 2] = [470.0, if cfg!(windows) { 615.0 } else { 665.0 }];
+const SIZE: [f32; 2] = [470.0, if cfg!(windows) { 640.0 } else { 690.0 }];
 
 /// Opens the window and returns whether everything that was chosen ended up installed.
 ///
@@ -102,6 +102,7 @@ struct Wanted {
     electron: bool,
     tauri: bool,
     gtk: bool,
+    winui: bool,
     /// The .msi's own wizard, for choosing the folder. Windows only.
     wizard: bool,
 }
@@ -117,6 +118,7 @@ impl Default for Wanted {
             electron: false,
             tauri: false,
             gtk: false,
+            winui: false,
             wizard: false,
         }
     }
@@ -133,6 +135,7 @@ impl Wanted {
             self.electron,
             self.tauri,
             self.gtk,
+            self.winui,
         )
     }
 }
@@ -156,10 +159,11 @@ struct Choosing {
     rust_size: Option<u64>,
     /// Noctorium Song Find's download, or nothing when this release has none for this machine.
     song_find_size: Option<u64>,
-    /// Noctorium Electron's, Tauri's and GTK's downloads, likewise.
+    /// Noctorium Electron's, Tauri's, GTK's and WinUI's downloads, likewise.
     electron_size: Option<u64>,
     tauri_size: Option<u64>,
     gtk_size: Option<u64>,
+    winui_size: Option<u64>,
     plan: Result<Plan, String>,
 }
 
@@ -174,6 +178,7 @@ impl Choosing {
         let electron_size = flow::electron_asset(&found).map(|a| a.size);
         let tauri_size = flow::tauri_asset(&found).map(|a| a.size);
         let gtk_size = flow::gtk_asset(&found).map(|a| a.size);
+        let winui_size = flow::winui_asset(&found).map(|a| a.size);
         let mut choosing = Choosing {
             found,
             offers,
@@ -186,6 +191,7 @@ impl Choosing {
                 electron: wanted.electron && electron_size.is_some(),
                 tauri: wanted.tauri && tauri_size.is_some(),
                 gtk: wanted.gtk && gtk_size.is_some(),
+                winui: wanted.winui && winui_size.is_some(),
                 ..wanted
             },
             cli_size,
@@ -195,6 +201,7 @@ impl Choosing {
             electron_size,
             tauri_size,
             gtk_size,
+            winui_size,
             plan: Err(String::new()),
         };
         choosing.replan();
@@ -467,6 +474,7 @@ impl Gui {
                 self.wanted.electron = failed(Product::Electron);
                 self.wanted.tauri = failed(Product::Tauri);
                 self.wanted.gtk = failed(Product::Gtk);
+                self.wanted.winui = failed(Product::Winui);
             }
             self.look(ctx);
         }
@@ -531,7 +539,8 @@ fn ready(
                 5 => "all five",
                 6 => "all six",
                 7 => "all seven",
-                _ => "all eight",
+                8 => "all eight",
+                _ => "all nine",
             }
         ),
         Ok(plan) => format!("{:.0} MB to download", plan.megabytes_to_download()),
@@ -546,6 +555,7 @@ fn ready(
                 choosing.electron_size.filter(|_| wanted.electron),
                 choosing.tauri_size.filter(|_| wanted.tauri),
                 choosing.gtk_size.filter(|_| wanted.gtk),
+                choosing.winui_size.filter(|_| wanted.winui),
             ];
             format!(
                 "{} to download",
@@ -636,6 +646,7 @@ fn ready(
             )
             .on_disabled_hover_text(missing.as_str());
             let linux = choosing.found.system.os == noctorium_installer::system::Os::Linux;
+            let windows = choosing.found.system.os == noctorium_installer::system::Os::Windows;
             for (name, what, size, ticked) in [
                 (
                     "Noctorium Electron",
@@ -655,22 +666,29 @@ fn ready(
                     choosing.gtk_size,
                     &mut wanted.gtk,
                 ),
+                (
+                    "Noctorium WinUI",
+                    "the whole player, in a native Windows window",
+                    choosing.winui_size,
+                    &mut wanted.winui,
+                ),
             ] {
-                // GTK is for Linux alone: said so elsewhere, rather than "not in this release yet".
-                let for_linux_only = name == "Noctorium GTK" && !linux;
-                let what = if for_linux_only {
-                    "for Linux alone".to_string()
-                } else {
-                    or_missing(what, size)
+                // GTK is for Linux alone and WinUI for Windows: said so elsewhere, rather than "not in this
+                // release yet".
+                let only_for = match name {
+                    "Noctorium GTK" if !linux => Some("Linux"),
+                    "Noctorium WinUI" if !windows => Some("Windows"),
+                    _ => None,
+                };
+                let what = match only_for {
+                    Some(system) => format!("for {system} alone"),
+                    None => or_missing(what, size),
                 };
                 ui.add_space(4.0);
                 let label = product_label(ui, name, &what, size);
+                let elsewhere = only_for.map(|system| format!("For {system} alone."));
                 ui.add_enabled(size.is_some(), egui::Checkbox::new(ticked, label))
-                    .on_disabled_hover_text(if for_linux_only {
-                        "For Linux alone."
-                    } else {
-                        missing.as_str()
-                    });
+                    .on_disabled_hover_text(elsewhere.as_deref().unwrap_or(missing.as_str()));
             }
         },
     );
