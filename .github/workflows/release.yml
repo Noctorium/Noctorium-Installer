@@ -31,7 +31,7 @@ on:
       version:
         description: 'Version to build, without the leading v (e.g. 1.2.3)'
         required: true
-        default: '0.44.1'
+        default: '0.44.2'
       desktop_ref:
         description: 'Noctorium-Desktop branch, tag or commit to build'
         required: false
@@ -512,7 +512,7 @@ jobs:
           # And Noctorium Song Find's five make thirty-five, and Noctorium Lite's APK and the iOS .ipa thirty-seven;
           # since 0.38.1 the TV's and the car's APKs beside the phone's, thirty-nine; since 0.43.0 Noctorium
           # Account's five, forty-four; since 0.44.0 Noctorium Electron's four, Tauri's four and GTK's one, fifty-three;
-          # since 0.44.1 the archives of Electron and Tauri that the installers unpack, four each, sixty-one.
+          # since 0.44.2 the archives of Electron and Tauri that the installers unpack, four each, sixty-one.
           if [ "$count" -ne 61 ]; then
             echo "::error::Expected 61 files before the checksums, and there are $count."
             exit 1

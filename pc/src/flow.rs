@@ -715,7 +715,7 @@ pub fn plan(found: &Found, options: Options) -> Result<Plan, Problem> {
                     continue;
                 }
             },
-            // As Song Find: every release before 0.44.1 has no archive of theirs.
+            // As Song Find: every release before 0.44.2 has no archive of theirs.
             Product::Electron | Product::Tauri | Product::Gtk => {
                 let program = match product {
                     Product::Electron => &install::ELECTRON,
@@ -731,7 +731,7 @@ pub fn plan(found: &Found, options: Options) -> Result<Plan, Problem> {
                         continue;
                     }
                     None => {
-                        notes.push(left_out(program, found, "0.44.1"));
+                        notes.push(left_out(program, found, "0.44.2"));
                         continue;
                     }
                 }
@@ -2244,26 +2244,26 @@ eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee  Noctorium-Stat
     // ------------------------------------------------------------ Noctorium Electron, Tauri and GTK
 
     const SHELL_SUMS: &str = "\
-a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1  noctorium-electron-0.44.1-windows-x64.zip
-a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2  noctorium-electron-0.44.1-linux-x64.tar.gz
-b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1  noctorium-tauri-0.44.1-windows-x64.zip
-b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2  noctorium-tauri-0.44.1-linux-x64.tar.gz
-c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2  noctorium-gtk-0.44.1-linux-x64.tar.gz
+a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1  noctorium-electron-0.44.2-windows-x64.zip
+a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2  noctorium-electron-0.44.2-linux-x64.tar.gz
+b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1  noctorium-tauri-0.44.2-windows-x64.zip
+b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2  noctorium-tauri-0.44.2-linux-x64.tar.gz
+c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2  noctorium-gtk-0.44.2-linux-x64.tar.gz
 ";
 
-    /// A release with Electron, Tauri and GTK beside Stats, as 0.44.1 is: and their installers beside their
+    /// A release with Electron, Tauri and GTK beside Stats, as 0.44.2 is: and their installers beside their
     /// archives, which none of them may take for its own.
     fn with_shells(found: Found) -> Found {
         let mut names: Vec<&str> = WITH_STATS.to_vec();
         names.extend([
-            "noctorium-electron-0.44.1-windows-x64-setup.exe",
-            "noctorium-electron-0.44.1-windows-x64.zip",
-            "noctorium-electron-0.44.1-linux-x64.AppImage",
-            "noctorium-electron-0.44.1-linux-x64.tar.gz",
-            "noctorium-tauri-0.44.1-windows-x64.zip",
-            "noctorium-tauri-0.44.1-linux-x64.deb",
-            "noctorium-tauri-0.44.1-linux-x64.tar.gz",
-            "noctorium-gtk-0.44.1-linux-x64.tar.gz",
+            "noctorium-electron-0.44.2-windows-x64-setup.exe",
+            "noctorium-electron-0.44.2-windows-x64.zip",
+            "noctorium-electron-0.44.2-linux-x64.AppImage",
+            "noctorium-electron-0.44.2-linux-x64.tar.gz",
+            "noctorium-tauri-0.44.2-windows-x64.zip",
+            "noctorium-tauri-0.44.2-linux-x64.deb",
+            "noctorium-tauri-0.44.2-linux-x64.tar.gz",
+            "noctorium-gtk-0.44.2-linux-x64.tar.gz",
         ]);
         Found {
             release: release(&names),
@@ -2288,11 +2288,11 @@ c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2  noctorium-gtk-
             vec![
                 (
                     Method::ElectronWindows,
-                    "noctorium-electron-0.44.1-windows-x64.zip"
+                    "noctorium-electron-0.44.2-windows-x64.zip"
                 ),
                 (
                     Method::TauriWindows,
-                    "noctorium-tauri-0.44.1-windows-x64.zip"
+                    "noctorium-tauri-0.44.2-windows-x64.zip"
                 ),
             ]
         );
@@ -2314,7 +2314,7 @@ c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2  noctorium-gtk-
         let plan = plan(&found, only(Products::GTK)).expect("should plan");
         let item = &plan.items[0];
         assert_eq!(item.method, Method::GtkLinux);
-        assert_eq!(item.asset.name, "noctorium-gtk-0.44.1-linux-x64.tar.gz");
+        assert_eq!(item.asset.name, "noctorium-gtk-0.44.2-linux-x64.tar.gz");
         assert_eq!(item.published, "c2".repeat(32));
         assert!(matches!(
             &item.actions[0],
@@ -2349,7 +2349,7 @@ c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2  noctorium-gtk-
         assert!(
             plan.notes
                 .iter()
-                .any(|n| n.contains("Noctorium Electron") && n.contains("0.44.1")),
+                .any(|n| n.contains("Noctorium Electron") && n.contains("0.44.2")),
             "{:?}",
             plan.notes
         );

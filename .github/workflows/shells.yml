@@ -91,8 +91,8 @@ jobs:
         include:
           - { platform: windows-x64, runner: windows-latest, cli: cli-windows-latest, bundle: nsis, built: 'nsis/*.exe', out: windows-x64-setup.exe }
           - { platform: linux-x64, runner: ubuntu-24.04, cli: cli-ubuntu-latest, bundle: deb, built: 'deb/*.deb', out: linux-x64.deb }
-          - { platform: macos-arm64, runner: macos-15, cli: cli-macos-arm64, bundle: dmg, built: 'dmg/*.dmg', out: macos-arm64.dmg }
-          - { platform: macos-x64, runner: macos-15-intel, cli: cli-macos-x64, bundle: dmg, built: 'dmg/*.dmg', out: macos-x64.dmg }
+          - { platform: macos-arm64, runner: macos-15, cli: cli-macos-arm64, bundle: 'app,dmg', built: 'dmg/*.dmg', out: macos-arm64.dmg }
+          - { platform: macos-x64, runner: macos-15-intel, cli: cli-macos-x64, bundle: 'app,dmg', built: 'dmg/*.dmg', out: macos-x64.dmg }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     defaults:
