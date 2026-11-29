@@ -210,7 +210,8 @@ jobs:
       run:
         shell: bash
     env:
-      VERSION: ${{ inputs.version }}
+      # Not VERSION: MSBuild takes every environment variable for a property, and Version is the program's own.
+      RELEASE_VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -233,10 +234,10 @@ jobs:
           # Git Bash's tar is GNU tar, which can't read the Windows CLI's zip; Windows' own bsdtar can.
           mkdir cli && /c/Windows/System32/tar.exe -xf cli-archive/* -C cli
           node scripts/fetch-engine.js --from cli
-          dotnet publish src/Noctorium.WinUI -c Release -r win-x64 -p:Version="${VERSION#v}" -o stage
+          dotnet publish src/Noctorium.WinUI -c Release -r win-x64 -p:Version="${RELEASE_VERSION#v}" -o stage
           test -f stage/noctorium-winui.exe && test -f stage/engine/noctorium.exe
           mkdir out
-          (cd stage && 7z a -tzip -r "../out/noctorium-winui-${VERSION#v}-windows-x64.zip" . > /dev/null)
+          (cd stage && 7z a -tzip -r "../out/noctorium-winui-${RELEASE_VERSION#v}-windows-x64.zip" . > /dev/null)
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
