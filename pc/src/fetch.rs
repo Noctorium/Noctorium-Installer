@@ -1068,6 +1068,8 @@ pub(crate) mod tests {
         AlwaysCutAfter(usize),
         /// Ranges, a little at a time, as a slow connection does, so two downloads overlap.
         Slowly,
+        /// Ranges, but the last of every answer is kept back until [`Server::let_go`].
+        HeldBack,
         /// As github.com does: the file's address answered with a redirect to another, where the file
         /// is served slowly, in ranges.
         Redirects,
@@ -1091,6 +1093,8 @@ pub(crate) mod tests {
         most: AtomicUsize,
         /// For an expiring redirect: which address is the current one, and how many it has served.
         signed: Mutex<(usize, usize)>,
+        /// Whether an answer that is held back may be finished.
+        let_go: AtomicBool,
     }
 
     /// A web server on this machine serving [body], each connection on a thread of its own as a CDN
@@ -1119,6 +1123,11 @@ pub(crate) mod tests {
                 }
             });
             Server { url, log }
+        }
+
+        /// Lets the answers that are held back be finished.
+        pub(crate) fn let_go(&self) {
+            self.log.let_go.store(true, AtomicOrdering::SeqCst);
         }
 
         /// Where each request started, in the order they came.
@@ -1255,7 +1264,17 @@ pub(crate) mod tests {
             _ => {}
         }
         let _ = stream.write_all(head.as_bytes());
-        if serves == Serves::Slowly || redirecting {
+        if serves == Serves::HeldBack {
+            let (first, last) = rest.split_at(rest.len().saturating_sub(1));
+            let _ = stream.write_all(first);
+            // Not for ever, so a download that waits for the wrong thing fails its test, not hangs it.
+            let until = std::time::Instant::now() + Duration::from_secs(10);
+            while !log.let_go.load(AtomicOrdering::SeqCst) && std::time::Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            finished();
+            let _ = stream.write_all(last);
+        } else if serves == Serves::Slowly || redirecting {
             let chunks: Vec<&[u8]> = rest.chunks(32 * 1024).collect();
             for (at, chunk) in chunks.iter().enumerate() {
                 if at + 1 == chunks.len() {

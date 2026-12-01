@@ -3021,6 +3021,15 @@ c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2  noctorium-gtk-
 
     /// The steps, as a short line each, in the order they came.
     fn record(plan: &Plan, install: bool) -> (Vec<String>, Result<(), Problem>) {
+        record_and(plan, install, |_| {})
+    }
+
+    /// The same, telling [seen] each step as it comes.
+    fn record_and(
+        plan: &Plan,
+        install: bool,
+        seen: impl Fn(&str),
+    ) -> (Vec<String>, Result<(), Problem>) {
         let mut steps = Vec::new();
         let mut report = |step: Step| {
             steps.push(match step {
@@ -3029,7 +3038,8 @@ c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2  noctorium-gtk-
                 Step::Installing { item, .. } => format!("installing {item}"),
                 Step::Installed { item, .. } => format!("installed {item}"),
                 Step::Failed { item, .. } => format!("failed {item}"),
-            })
+            });
+            seen(steps.last().unwrap());
         };
         let outcome = if install {
             carry_out(plan, &mut report)
@@ -3054,8 +3064,8 @@ c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2  noctorium-gtk-
         let downloads = here.join("downloads");
         let desktop_body = bytes(3_200_000, 1);
         let cli_body = bytes(320_000, 2);
-        let desktop = Server::start(desktop_body.clone(), Serves::Slowly);
-        let cli = Server::start(cli_body.clone(), Serves::Slowly);
+        let desktop = Server::start(desktop_body.clone(), Serves::HeldBack);
+        let cli = Server::start(cli_body.clone(), Serves::HeldBack);
         let plan = plan_of(
             vec![
                 item(
@@ -3069,7 +3079,12 @@ c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2  noctorium-gtk-
             ],
             downloads.clone(),
         );
-        let (steps, outcome) = record(&plan, true);
+        // The order is kept by what has happened and not by how fast, which a busy machine decides.
+        let (steps, outcome) = record_and(&plan, true, |step| match step {
+            "down 0 0" => cli.let_go(),
+            "installed 1" => desktop.let_go(),
+            _ => {}
+        });
         assert!(outcome.is_ok(), "{outcome:?}: {steps:?}");
 
         let desktop_started = position(&steps, "down 0 0");
