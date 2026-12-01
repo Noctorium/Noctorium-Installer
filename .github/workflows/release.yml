@@ -31,7 +31,7 @@ on:
       version:
         description: 'Version to build, without the leading v (e.g. 1.2.3)'
         required: true
-        default: '0.47.0'
+        default: '0.47.1'
       desktop_ref:
         description: 'Noctorium-Desktop branch, tag or commit to build'
         required: false
@@ -221,7 +221,14 @@ jobs:
           NOCTORIUM_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           NOCTORIUM_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           NOCTORIUM_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease -PappVersion="${APP_VERSION#v}" --stacktrace
+        # With the newest NewPipe a release was made with (see upgrades.yml), or the app's own where that is newer.
+        run: |
+          set -euo pipefail
+          own=$(sed -n 's/^newPipe=//p' gradle.properties | tr -d '[:space:]')
+          kept=$(curl -fsSL --retry 5 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/packaging/newpipe.version" | tr -d '[:space:]')
+          newpipe=$(printf '%s\n' "$own" "$kept" | sort -V | tail -1)
+          echo "NewPipe: the app's own ${own:-fixed}, kept $kept"
+          ./gradlew assembleRelease -PappVersion="${APP_VERSION#v}" -PnewPipe="$newpipe" --stacktrace
 
       # An unsigned APK cannot be installed by anyone, and it is not obvious from the file that it is
       # unsigned. Better to fail the release than to publish one.
@@ -613,7 +620,7 @@ jobs:
 
             `SHA256SUMS.txt` lists the checksum of every file above.
 
-      # Published straight away when the yt-dlp workflow asked for this release (see yt-dlp.yml), with the notes it
+      # Published straight away when upgrades.yml asked for this release, with the notes it
       # wrote; a release made by hand stays a draft for a person to read over first.
       - uses: actions/checkout@v4
         if: inputs.publish
