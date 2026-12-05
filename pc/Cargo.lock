@@ -1723,7 +1723,7 @@ dependencies = [
 
 [[package]]
 name = "noctorium-installer"
-version = "0.55.1"
+version = "0.56.0"
 dependencies = [
  "eframe",
  "flate2",
