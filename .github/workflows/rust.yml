@@ -63,6 +63,8 @@ jobs:
         with:
           repository: Noctorium/Noctorium-Desktop-Rust
           ref: ${{ inputs.ref }}
+          # Noctorium's own player is a submodule, compiled in.
+          submodules: true
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
