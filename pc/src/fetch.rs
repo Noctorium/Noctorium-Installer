@@ -1712,7 +1712,10 @@ pub(crate) mod tests {
         // Three attempts at a piece, a hundred thousand bytes each time; the other pieces may be stopped part
         // way once one gives up, so anywhere from one piece's three to all four pieces' twelve is kept.
         let kept = already_have(&destination, body.len() as u64);
-        assert!((300_000..=1_200_000).contains(&kept) && kept % 100_000 == 0, "kept {kept}");
+        assert!(
+            (300_000..=1_200_000).contains(&kept) && kept % 100_000 == 0,
+            "kept {kept}"
+        );
 
         // And the next run, with a better connection, needs only the rest.
         let better = Server::start(body.clone(), Serves::Ranges);
