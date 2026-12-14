@@ -1713,7 +1713,7 @@ pub(crate) mod tests {
         // way once one gives up, so anywhere from one piece's three to all four pieces' twelve is kept.
         let kept = already_have(&destination, body.len() as u64);
         assert!(
-            (300_000..=1_200_000).contains(&kept) && kept % 100_000 == 0,
+            (300_000..=1_200_000).contains(&kept) && kept.is_multiple_of(100_000),
             "kept {kept}"
         );
 
