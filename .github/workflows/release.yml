@@ -446,8 +446,10 @@ jobs:
     uses: ./.github/workflows/account.yml
     with:
       version: ${{ inputs.version || github.ref_name }}
-      desktop_ref: ${{ github.ref_name }}
-      mobile_ref: ${{ github.ref_name }}
+      # No inputs of their own (a manual run has room for ten), so a run given a tag -- upgrades.yml's patch
+      # release, which builds the last release's tag -- builds that tag here too; the new tag is only in this repo.
+      desktop_ref: ${{ startsWith(inputs.desktop_ref, 'v') && inputs.desktop_ref || github.ref_name }}
+      mobile_ref: ${{ startsWith(inputs.desktop_ref, 'v') && inputs.desktop_ref || github.ref_name }}
     secrets: inherit
 
   # Noctorium Rust, from Noctorium-Desktop-Rust at the same tag: an archive for Windows, Linux and each kind
@@ -481,7 +483,8 @@ jobs:
     uses: ./.github/workflows/shells.yml
     with:
       version: ${{ inputs.version || github.ref_name }}
-      ref: ${{ github.ref_name }}
+      # As account's: a tag given as desktop_ref is the tag these are built from too.
+      ref: ${{ startsWith(inputs.desktop_ref, 'v') && inputs.desktop_ref || github.ref_name }}
 
   release:
     name: Publish the release
