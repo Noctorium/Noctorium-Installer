@@ -24,6 +24,7 @@ mod offscreen;
 /// The mark, decoded by the build script into raw pixels.
 const MARK: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/mark.rgba"));
 include!(concat!(env!("OUT_DIR"), "/mark.rs"));
+const MARK_CLASSIC: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/mark-classic.rgba"));
 
 const BACKGROUND: egui::Color32 = egui::Color32::from_rgb(0x0D, 0x0B, 0x12);
 const CARD: egui::Color32 = egui::Color32::from_rgb(0x1D, 0x18, 0x26);
@@ -313,6 +314,9 @@ struct Gui {
     events: Receiver<Message>,
     sender: Sender<Message>,
     mark: egui::TextureHandle,
+    /// The classic winged picture as the window's icon and mark, chosen under the mark.
+    // shortcut: for this run only, as the installer keeps no settings; keep it in a file if anyone asks.
+    classic: bool,
     wanted: Wanted,
     installed: Arc<AtomicBool>,
 }
@@ -337,6 +341,7 @@ impl Gui {
             events,
             sender,
             mark,
+            classic: false,
             wanted: Wanted::default(),
             installed,
         }
@@ -429,6 +434,40 @@ impl Gui {
                         );
                         ui.add_space(10.0);
                         ui.label(egui::RichText::new("Noctorium").size(26.0).color(TEXT));
+                        let other = if self.classic {
+                            "New icon"
+                        } else {
+                            "Classic icon"
+                        };
+                        if ui
+                            .add(
+                                egui::Button::new(egui::RichText::new(other).size(11.0))
+                                    .frame(false),
+                            )
+                            .on_hover_text(
+                                "The icon: the new purple drawing, or the classic winged picture",
+                            )
+                            .clicked()
+                        {
+                            self.classic = !self.classic;
+                            let pixels = if self.classic { MARK_CLASSIC } else { MARK };
+                            let image = egui::ColorImage::from_rgba_unmultiplied(
+                                [MARK_SIDE, MARK_SIDE],
+                                pixels,
+                            );
+                            self.mark = ctx.load_texture(
+                                "noctorium-mark",
+                                image,
+                                egui::TextureOptions::LINEAR,
+                            );
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Icon(Some(Arc::new(
+                                egui::IconData {
+                                    rgba: pixels.to_vec(),
+                                    width: MARK_SIDE as u32,
+                                    height: MARK_SIDE as u32,
+                                },
+                            ))));
+                        }
                         ui.add_space(14.0);
 
                         match &self.stage {

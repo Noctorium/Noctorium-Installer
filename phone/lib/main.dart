@@ -9,6 +9,7 @@
 /// new application, all three belonging to Android.
 library;
 
+import 'app_icon.dart';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -28,7 +29,11 @@ const String repository = String.fromEnvironment(
 /// Handed to the Kotlin side, which fires the intent. Android will not let Dart do that itself.
 const MethodChannel installerChannel = MethodChannel('app.noctorium.installer/install');
 
-void main() => runApp(const InstallerApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  loadAppIcon();
+  runApp(const InstallerApp());
+}
 
 /// How the latest release is found out about: GitHub, unless a test says otherwise.
 typedef ReleaseLookup = Future<Release> Function();
@@ -394,6 +399,10 @@ class _InstallerScreenState extends State<InstallerScreen> {
                 onPressed: _busy || !_songFindThere ? null : () => _install(Product.songFind),
                 child: Text(_label(Product.songFind)),
               ),
+              const SizedBox(height: 28),
+              Text('App icon', style: TextStyle(color: scheme.onSurfaceVariant)),
+              const SizedBox(height: 8),
+              const AppIconPicker(),
             ],
             ),
           ),

@@ -5,7 +5,20 @@
 //! hundred kilobytes carried for one image read once, and a build dependency costs the download nothing.
 
 fn main() {
-    let source = "assets/noctorium-mark-128.png";
+    let side = mark("assets/noctorium-mark-128.png", "mark.rgba");
+    // The icon switch under the mark: the classic winged picture, the same size.
+    let classic = mark("assets/noctorium-mark-classic-128.png", "mark-classic.rgba");
+    assert_eq!(side, classic, "the two marks must be the same size");
+    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
+    std::fs::write(
+        out.join("mark.rs"),
+        format!("/// The mark is square; this is its side in pixels.\npub const MARK_SIDE: usize = {side};\n"),
+    )
+    .expect("could not write the mark's size");
+}
+
+/// One mark, decoded into `name` beside the build's other output; its side in pixels.
+fn mark(source: &str, name: &str) -> usize {
     println!("cargo:rerun-if-changed={source}");
 
     let file = std::fs::File::open(source).expect("the mark is missing from assets/");
@@ -37,10 +50,7 @@ fn main() {
         .expect("the mark could not be read");
 
     let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
-    std::fs::write(out.join("mark.rgba"), &pixels).expect("could not write the decoded mark");
-    std::fs::write(
-        out.join("mark.rs"),
-        format!("/// The mark is square; this is its side in pixels.\npub const MARK_SIDE: usize = {width};\n"),
-    )
-    .expect("could not write the mark's size");
+    std::fs::write(out.join(name), &pixels).expect("could not write the decoded mark");
+    assert_eq!(width, height);
+    width
 }

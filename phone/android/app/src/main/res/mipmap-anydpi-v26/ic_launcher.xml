@@ -11,9 +11,5 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@drawable/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-    <!--
-      A themed icon has to be one flat silhouette the launcher can tint, which a picture cannot be, so
-      this layer stays the letter mark. It is only ever seen by somebody who has turned themed icons on.
-    -->
-    <monochrome android:drawable="@drawable/ic_launcher_mono" />
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
 </adaptive-icon>

@@ -327,6 +327,8 @@ jobs:
           brew install xcodegen
           sips -s format jpeg icon/noctorium-512.png --out /tmp/icon.jpg
           sips -s format png -z 1024 1024 /tmp/icon.jpg --out Noctorium/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          sips -s format jpeg icon/noctorium-classic-512.png --out /tmp/icon-classic.jpg
+          sips -s format png -z 1024 1024 /tmp/icon-classic.jpg --out Noctorium/Assets.xcassets/AppIconClassic.appiconset/AppIconClassic.png
           xcodegen generate
           xcodebuild -project Noctorium.xcodeproj -scheme Noctorium -configuration Release             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/device             MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$((a * 10000 + b * 100 + ${c%%-*}))"             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           mkdir -p out/Payload
