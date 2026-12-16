@@ -93,7 +93,8 @@ jobs:
           - { platform: windows-x64, runner: windows-latest, cli: cli-windows-latest, bundle: nsis, built: 'nsis/*.exe', out: windows-x64-setup.exe }
           - { platform: linux-x64, runner: ubuntu-24.04, cli: cli-ubuntu-latest, bundle: deb, built: 'deb/*.deb', out: linux-x64.deb }
           - { platform: macos-arm64, runner: macos-15, cli: cli-macos-arm64, bundle: 'app,dmg', built: 'dmg/*.dmg', out: macos-arm64.dmg }
-          - { platform: macos-x64, runner: macos-15-intel, cli: cli-macos-x64, bundle: 'app,dmg', built: 'dmg/*.dmg', out: macos-x64.dmg }
+          # The Intel Mac's is cross-built on Apple silicon, three times faster than on GitHub's scarce Intel runners.
+          - { platform: macos-x64, runner: macos-15, cli: cli-macos-x64, bundle: 'app,dmg', built: 'dmg/*.dmg', out: macos-x64.dmg, target: x86_64-apple-darwin }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     defaults:
@@ -125,15 +126,23 @@ jobs:
       - name: Test, and bundle with this release's engine
         run: |
           set -euo pipefail
-          (cd src-tauri && cargo test)
+          # Tested where it runs: the Intel Mac's build is cross-built on the Apple silicon the arm64 one tests on.
+          if [ -z "${{ matrix.target }}" ]; then (cd src-tauri && cargo test); fi
           # Git Bash's tar is GNU tar, which can't read the Windows CLI's zip; Windows' own bsdtar can.
           if [ "$RUNNER_OS" = Windows ]; then unpack=/c/Windows/System32/tar.exe; else unpack=tar; fi
           mkdir cli && "$unpack" -xf cli-archive/* -C cli
           node scripts/fetch-engine.js --from cli
-          cargo install tauri-cli --version "^2" --locked
-          (cd src-tauri && cargo tauri build --bundles ${{ matrix.bundle }})
+          # Tauri's own prebuilt command line, rather than compiling it here (ten minutes and more each run).
+          release=src-tauri/target/release
+          target_args=""
+          if [ -n "${{ matrix.target }}" ]; then
+            rustup target add "${{ matrix.target }}"
+            target_args="--target ${{ matrix.target }}"
+            release="src-tauri/target/${{ matrix.target }}/release"
+          fi
+          (cd src-tauri && npx --yes @tauri-apps/cli@^2 build --bundles ${{ matrix.bundle }} $target_args)
           mkdir out
-          cp src-tauri/target/release/bundle/${{ matrix.built }} "out/noctorium-tauri-${VERSION#v}-${{ matrix.out }}"
+          cp $release/bundle/${{ matrix.built }} "out/noctorium-tauri-${VERSION#v}-${{ matrix.out }}"
           # And the archive the installers unpack: the program with the engine beside it, or the Mac's app.
           archive="out/noctorium-tauri-${VERSION#v}-${{ matrix.platform }}"
           case "${{ matrix.platform }}" in
@@ -145,7 +154,7 @@ jobs:
               cp -a engine stage/noctorium-tauri/ && cp ui/noctorium.png stage/noctorium-tauri/noctorium-tauri.png
               tar -czf "$archive.tar.gz" -C stage noctorium-tauri ;;
             macos-*)
-              ditto -c -k --keepParent "src-tauri/target/release/bundle/macos/Noctorium Tauri.app" "$archive.zip" ;;
+              ditto -c -k --keepParent "$release/bundle/macos/Noctorium Tauri.app" "$archive.zip" ;;
           esac
           ls -la out
       - uses: actions/upload-artifact@v4
