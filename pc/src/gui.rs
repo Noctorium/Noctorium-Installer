@@ -33,6 +33,27 @@ const SUBTEXT: egui::Color32 = egui::Color32::from_rgb(0xC9, 0xC2, 0xD6);
 const ACCENT: egui::Color32 = egui::Color32::from_rgb(0xB4, 0x7C, 0xFF);
 /// Writing on the accent. The accent is a pale violet, so what sits on it has to be dark.
 const ON_ACCENT: egui::Color32 = egui::Color32::from_rgb(0x1A, 0x14, 0x25);
+/// The website's deep violet, for the glows: a light that is not quite there.
+const PRIMARY: egui::Color32 = egui::Color32::from_rgb(0x73, 0x2E, 0xEA);
+/// The cards things are grouped on, a step up from the night behind them.
+const PANEL: egui::Color32 = egui::Color32::from_rgb(0x16, 0x12, 0x1E);
+const BORDER: egui::Color32 = egui::Color32::from_rgb(0x2A, 0x23, 0x36);
+/// Done, and good: the one colour here that is not a violet.
+const MINT: egui::Color32 = egui::Color32::from_rgb(0x7E, 0xE0, 0xB5);
+const PINK: egui::Color32 = egui::Color32::from_rgb(0xFF, 0x8A, 0xD8);
+const GOLD: egui::Color32 = egui::Color32::from_rgb(0xFF, 0xD1, 0x6B);
+/// How long a new stage takes to fade in, in seconds.
+const FADE: f64 = 0.35;
+
+/// What the window says while it waits on something it cannot show a bar for, turn and turn about.
+const QUIPS: [&str; 6] = [
+    "Warming up the speakers…",
+    "Untangling the headphone cable…",
+    "Tuning the last string…",
+    "Dimming the lights…",
+    "Dusting off the vinyl…",
+    "Finding the perfect volume…",
+];
 
 /// The window's size. Taller on Linux, which has a row for choosing the format; the content scrolls if a
 /// release ever has more to say than fits.
@@ -319,6 +340,21 @@ struct Gui {
     classic: bool,
     wanted: Wanted,
     installed: Arc<AtomicBool>,
+    /// Which stage was drawn last, and since when: a new one fades in. Nothing yet means the first,
+    /// which is there as the window opens and has nothing to fade in from.
+    shown: Option<u8>,
+    since: f64,
+}
+
+/// A stage, as far as whether it is a different screen goes.
+fn screen(stage: &Stage) -> u8 {
+    match stage {
+        Stage::Looking => 0,
+        Stage::Ready(_) => 1,
+        Stage::Working(working) if working.finished => 3,
+        Stage::Working(_) => 2,
+        Stage::Failed(_) => 4,
+    }
 }
 
 impl Gui {
@@ -330,6 +366,15 @@ impl Gui {
         visuals.extreme_bg_color = CARD;
         visuals.override_text_color = Some(TEXT);
         visuals.selection.bg_fill = ACCENT;
+        for widget in [
+            &mut visuals.widgets.noninteractive,
+            &mut visuals.widgets.inactive,
+            &mut visuals.widgets.hovered,
+            &mut visuals.widgets.active,
+            &mut visuals.widgets.open,
+        ] {
+            widget.corner_radius = egui::CornerRadius::same(10);
+        }
         ctx.set_visuals(visuals);
 
         let image = egui::ColorImage::from_rgba_unmultiplied([MARK_SIDE, MARK_SIDE], MARK);
@@ -344,6 +389,8 @@ impl Gui {
             classic: false,
             wanted: Wanted::default(),
             installed,
+            shown: None,
+            since: f64::NEG_INFINITY,
         }
     }
 
@@ -421,18 +468,26 @@ impl Gui {
         let mut retry = false;
         let mut close = false;
 
+        let now = ctx.input(|i| i.time);
+        let key = screen(&self.stage);
+        if self.shown != Some(key) {
+            if self.shown.is_some() {
+                self.since = now;
+            }
+            self.shown = Some(key);
+        }
+        let fade = ((now - self.since) / FADE).clamp(0.0, 1.0) as f32;
+        let celebrate = matches!(&self.stage, Stage::Working(w) if w.finished && w.all_installed());
+
         egui::CentralPanel::default().show(ctx, |ui| {
+            sky(ui.painter(), ctx.screen_rect(), now, celebrate);
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     ui.vertical_centered(|ui| {
                         ui.set_max_width(400.0);
-                        ui.add_space(18.0);
-                        ui.add(
-                            egui::Image::new(egui::load::SizedTexture::from_handle(&self.mark))
-                                .fit_to_exact_size(egui::vec2(72.0, 72.0)),
-                        );
-                        ui.add_space(10.0);
+                        ui.add_space(8.0);
+                        halo(ui, &self.mark, now);
                         ui.label(egui::RichText::new("Noctorium").size(26.0).color(TEXT));
                         let other = if self.classic {
                             "New icon"
@@ -470,13 +525,16 @@ impl Gui {
                         }
                         ui.add_space(14.0);
 
+                        // A new screen rises into place as it fades in, rather than snapping.
+                        ui.multiply_opacity(fade);
+                        ui.add_space((1.0 - fade) * 12.0);
                         match &self.stage {
-                            Stage::Looking => looking(ui),
+                            Stage::Looking => looking(ui, now),
                             Stage::Ready(choosing) => ready(ui, choosing, &mut start, &mut changed),
                             Stage::Working(working) if working.finished => {
                                 ended(ui, working, &mut retry, &mut close)
                             }
-                            Stage::Working(working) => progress(ui, working),
+                            Stage::Working(working) => progress(ui, working, now),
                             Stage::Failed(why) => failed(ui, why, &mut retry, &mut close),
                         }
                         ui.add_space(12.0);
@@ -520,7 +578,119 @@ impl Gui {
         if close {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
+        // The stars twinkle whatever the stage; thirty frames a second is smooth and costs next to nothing.
+        ctx.request_repaint_after(std::time::Duration::from_millis(33));
     }
+}
+
+/// The night behind everything: a violet glow at the top, as on the website, stars that twinkle, and --
+/// once everything is installed -- notes and confetti drifting down.
+fn sky(painter: &egui::Painter, rect: egui::Rect, time: f64, celebrate: bool) {
+    let t = time as f32;
+    // A radial gradient's poor relation: faint circles stacked, brightest where most overlap.
+    let glow = egui::pos2(rect.center().x, rect.top() + 60.0);
+    for i in 0..14 {
+        painter.circle_filled(glow, 50.0 + i as f32 * 20.0, PRIMARY.gamma_multiply(0.022));
+    }
+    // The same sky every frame: positions from a fixed seed, only the brightness moves.
+    let mut seed = 0x9E37_79B9_u32;
+    let mut next = move || {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed as f32 / u32::MAX as f32
+    };
+    for _ in 0..48 {
+        let at = egui::pos2(
+            rect.left() + next() * rect.width(),
+            rect.top() + next() * rect.height(),
+        );
+        let (phase, speed, size) = (
+            next() * std::f32::consts::TAU,
+            0.5 + next() * 1.3,
+            0.6 + next() * 1.0,
+        );
+        let twinkle = 0.3 + 0.7 * (0.5 + 0.5 * (t * speed + phase).sin());
+        painter.circle_filled(at, size, TEXT.gamma_multiply(twinkle * 0.5));
+    }
+    if !celebrate {
+        return;
+    }
+    let colours = [ACCENT, PINK, MINT, GOLD];
+    for i in 0..30 {
+        let (x, speed, phase) = (next(), 18.0 + next() * 26.0, next() * std::f32::consts::TAU);
+        let height = rect.height() + 40.0;
+        let y = rect.top() - 20.0 + (next() * height + t * speed) % height;
+        let at = egui::pos2(
+            rect.left() + x * rect.width() + (t * 0.9 + phase).sin() * 14.0,
+            y,
+        );
+        let colour = colours[i % colours.len()].gamma_multiply(0.75);
+        if i % 3 == 0 {
+            let note = if i % 2 == 0 { "♪" } else { "♫" };
+            painter.text(
+                at,
+                egui::Align2::CENTER_CENTER,
+                note,
+                egui::FontId::proportional(15.0),
+                colour,
+            );
+        } else {
+            let spin = (t * 2.0 + phase).sin();
+            let size = egui::vec2(6.0 * spin.abs().max(0.25), 3.5);
+            painter.rect_filled(egui::Rect::from_center_size(at, size), 1.0, colour);
+        }
+    }
+}
+
+/// The mark, floating gently on a glow that breathes, with a few stars going round it.
+fn halo(ui: &mut egui::Ui, mark: &egui::TextureHandle, time: f64) {
+    let t = time as f32;
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(140.0, 112.0), egui::Sense::hover());
+    let centre = rect.center() + egui::vec2(0.0, (t * 1.1).sin() * 2.5);
+    let breathe = 0.5 + 0.5 * (t * 1.3).sin();
+    let painter = ui.painter();
+    for i in 0..7 {
+        painter.circle_filled(
+            centre,
+            40.0 + i as f32 * 4.0 + breathe * 5.0,
+            PRIMARY.gamma_multiply(0.07),
+        );
+    }
+    for (i, colour) in [ACCENT, PINK, GOLD].into_iter().enumerate() {
+        let angle = t * 0.45 + i as f32 * 2.094;
+        let at = centre + egui::vec2(angle.cos() * 58.0, angle.sin() * 46.0);
+        painter.circle_filled(at, 2.2, colour.gamma_multiply(0.85));
+    }
+    egui::Image::new(egui::load::SizedTexture::from_handle(mark))
+        .corner_radius(16)
+        .paint_at(
+            ui,
+            egui::Rect::from_center_size(centre, egui::vec2(76.0, 76.0)),
+        );
+}
+
+/// Five bars dancing to music only they can hear: something is happening, and it is happy about it.
+fn equalizer(ui: &mut egui::Ui, time: f64) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(44.0, 26.0), egui::Sense::hover());
+    for i in 0..5 {
+        let t = time as f32 * 3.4 + i as f32 * 1.3;
+        let level = 0.2 + 0.8 * (0.5 + 0.5 * ((t).sin() * 0.6 + (t * 1.7).sin() * 0.4));
+        let x = rect.left() + 2.0 + i as f32 * 8.5;
+        let top = rect.bottom() - rect.height() * level;
+        let bar = egui::Rect::from_min_max(egui::pos2(x, top), egui::pos2(x + 5.5, rect.bottom()));
+        let colour = if i % 2 == 0 { ACCENT } else { PINK };
+        ui.painter().rect_filled(bar, 2.5, colour);
+    }
+}
+
+/// A rounded card things are grouped on.
+fn card() -> egui::Frame {
+    egui::Frame::new()
+        .fill(PANEL)
+        .stroke(egui::Stroke::new(1.0_f32, BORDER))
+        .corner_radius(14)
+        .inner_margin(14)
 }
 
 impl eframe::App for Gui {
@@ -540,12 +710,21 @@ fn megabytes(bytes: u64) -> String {
 fn accent_button(text: &str, size: f32, min: egui::Vec2) -> egui::Button<'static> {
     egui::Button::new(egui::RichText::new(text).size(size).color(ON_ACCENT))
         .fill(ACCENT)
+        .corner_radius(12)
         .min_size(min)
 }
 
-fn looking(ui: &mut egui::Ui) {
-    ui.add(egui::Spinner::new().size(22.0).color(ACCENT));
-    ui.add_space(10.0);
+/// The big friendly line at the top of a screen.
+fn headline(ui: &mut egui::Ui, text: &str) {
+    ui.label(egui::RichText::new(text).size(21.0).strong().color(TEXT));
+}
+
+fn looking(ui: &mut egui::Ui, time: f64) {
+    ui.add_space(6.0);
+    equalizer(ui, time);
+    ui.add_space(12.0);
+    headline(ui, "Tuning up…");
+    ui.add_space(4.0);
     ui.label(egui::RichText::new("Asking GitHub for the latest release").color(SUBTEXT));
 }
 
@@ -560,12 +739,17 @@ fn ready(
     let mut wanted = choosing.wanted;
     let mut chosen = choosing.chosen;
 
+    headline(ui, "Hi there! Let's get the music playing.");
+    ui.add_space(6.0);
     ui.label(
-        egui::RichText::new(format!("Version {}", choosing.found.version()))
-            .size(17.0)
-            .color(TEXT),
+        egui::RichText::new(format!(
+            "Version {}, fresh off the press",
+            choosing.found.version()
+        ))
+        .size(13.0)
+        .color(ACCENT),
     );
-    ui.add_space(4.0);
+    ui.add_space(2.0);
     let summary = match &choosing.plan {
         Ok(plan) if plan.megabytes_to_download() < 0.5 => "Downloaded already".to_string(),
         Ok(plan) if plan.items.len() > 1 => format!(
@@ -625,10 +809,11 @@ fn ready(
         // In place of what it is, which a box that cannot be ticked has less need to say.
         None => format!("not in {tag} yet"),
     };
-    ui.allocate_ui_with_layout(
-        egui::vec2(330.0, 0.0),
-        egui::Layout::top_down(egui::Align::Min),
-        |ui| {
+    card().show(ui, |ui| {
+        ui.set_width(360.0);
+        ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+            ui.label(small("What would you like?"));
+            ui.add_space(6.0);
             let desktop = product_label(
                 ui,
                 "Noctorium",
@@ -672,8 +857,8 @@ fn ready(
                 egui::Checkbox::new(&mut wanted.song_find, song_find),
             )
             .on_disabled_hover_text(missing.as_str());
-        },
-    );
+        });
+    });
 
     // Only where there is a choice to make, which is Linux, and only for Noctorium itself. The ones this
     // release does not carry, or this machine cannot use, are listed but cannot be picked, so nobody is
@@ -769,7 +954,7 @@ fn ready(
     }
     ui.label(small(
         "Everything is checked against the checksum published with the release before anything \
-         is run.",
+         is run. No surprises.",
     ));
     if plan.needs_password() {
         ui.add_space(4.0);
@@ -812,19 +997,25 @@ fn product_label(
 }
 
 /// A row for each product while the work goes on: its bar, and what it is doing.
-fn progress(ui: &mut egui::Ui, working: &Working) {
+fn progress(ui: &mut egui::Ui, working: &Working, time: f64) {
     let heading = match working.installing() {
         Some(item) => format!("Installing {}", working.plan.items[item].product.name()),
         None => "Downloading".to_string(),
     };
-    ui.label(egui::RichText::new(heading).size(15.0).color(TEXT));
-    ui.add_space(12.0);
-    rows(ui, working);
+    equalizer(ui, time);
+    ui.add_space(10.0);
+    headline(ui, &heading);
+    ui.add_space(4.0);
+    let quip = QUIPS[(time / 3.5) as usize % QUIPS.len()];
+    ui.label(egui::RichText::new(quip).size(13.0).italics().color(ACCENT));
+    ui.add_space(14.0);
+    card().show(ui, |ui| {
+        ui.set_width(340.0);
+        rows(ui, working, time);
+    });
 
     if let Some(item) = working.installing() {
-        ui.add_space(10.0);
-        ui.add(egui::Spinner::new().size(18.0).color(ACCENT));
-        ui.add_space(6.0);
+        ui.add_space(12.0);
         ui.label(small(
             "The download matched the checksum published with it.",
         ));
@@ -855,8 +1046,9 @@ fn progress(ui: &mut egui::Ui, working: &Working) {
     }
 }
 
-fn rows(ui: &mut egui::Ui, working: &Working) {
-    for (item, row) in working.plan.items.iter().zip(&working.rows) {
+fn rows(ui: &mut egui::Ui, working: &Working, time: f64) {
+    let count = working.rows.len();
+    for (index, (item, row)) in working.plan.items.iter().zip(&working.rows).enumerate() {
         let (fraction, said) = match row {
             Row::Downloading { done, total } => (
                 if *total > 0 {
@@ -871,11 +1063,16 @@ fn rows(ui: &mut egui::Ui, working: &Working) {
             }
             Row::Checked(_) => (1.0, "Downloaded and checked".to_string()),
             Row::Installing => (1.0, "Installing".to_string()),
-            Row::Installed(_) => (1.0, "Installed".to_string()),
+            Row::Installed(_) => (1.0, "Installed ✔".to_string()),
             Row::Failed(_) => (0.0, "Not installed".to_string()),
         };
+        let colour = match row {
+            Row::Installed(_) => MINT,
+            _ => SUBTEXT,
+        };
+        let moving = matches!(row, Row::Downloading { .. } | Row::Installing);
         ui.allocate_ui_with_layout(
-            egui::vec2(320.0, 0.0),
+            egui::vec2(340.0, 0.0),
             egui::Layout::top_down(egui::Align::Min),
             |ui| {
                 ui.horizontal(|ui| {
@@ -885,20 +1082,49 @@ fn rows(ui: &mut egui::Ui, working: &Working) {
                             .color(TEXT),
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(egui::RichText::new(said).size(12.0).color(SUBTEXT));
+                        ui.label(egui::RichText::new(said).size(12.0).color(colour));
                     });
                 });
                 // Under the bar rather than inside it, the words: a progress bar draws its text from its
                 // left edge across the whole width, not within the part that is filled, so text chosen
                 // to read against the accent turns invisible the moment it runs off the end of it.
-                ui.add(
+                let bar = ui.add(
                     egui::ProgressBar::new(fraction)
-                        .desired_width(320.0)
-                        .fill(ACCENT),
+                        .desired_width(340.0)
+                        .desired_height(10.0)
+                        .corner_radius(5)
+                        .fill(if matches!(row, Row::Installed(_)) {
+                            MINT
+                        } else {
+                            ACCENT
+                        }),
                 );
+                // A glint running along the filled part, so a bar that is waiting on the network still
+                // looks alive.
+                if moving && fraction > 0.0 {
+                    let filled = egui::Rect::from_min_size(
+                        bar.rect.min,
+                        egui::vec2(bar.rect.width() * fraction, bar.rect.height()),
+                    );
+                    let x = filled.left() - 30.0
+                        + (time as f32 * 0.7).fract() * (filled.width() + 60.0);
+                    let painter = ui.painter().with_clip_rect(filled);
+                    for (width, alpha) in [(36.0, 0.10), (20.0, 0.14), (8.0, 0.2)] {
+                        painter.rect_filled(
+                            egui::Rect::from_center_size(
+                                egui::pos2(x, filled.center().y),
+                                egui::vec2(width, filled.height()),
+                            ),
+                            0.0,
+                            egui::Color32::WHITE.gamma_multiply(alpha),
+                        );
+                    }
+                }
             },
         );
-        ui.add_space(10.0);
+        if index + 1 < count {
+            ui.add_space(12.0);
+        }
     }
 }
 
@@ -914,7 +1140,16 @@ fn ended(ui: &mut egui::Ui, working: &Working, retry: &mut bool, close: &mut boo
         (0, _) => "That did not work.".to_string(),
         _ => "That did not all work.".to_string(),
     };
-    ui.label(egui::RichText::new(title).size(17.0).color(TEXT));
+    headline(
+        ui,
+        match installed.len() {
+            n if n == working.rows.len() => "All set! Time to press play.",
+            0 => "Hmm, that didn't go to plan.",
+            _ => "Nearly there.",
+        },
+    );
+    ui.add_space(4.0);
+    ui.label(egui::RichText::new(title).size(15.0).color(SUBTEXT));
     ui.add_space(12.0);
 
     egui::ScrollArea::vertical()
@@ -982,11 +1217,7 @@ fn ended(ui: &mut egui::Ui, working: &Working, retry: &mut bool, close: &mut boo
 }
 
 fn failed(ui: &mut egui::Ui, why: &str, retry: &mut bool, close: &mut bool) {
-    ui.label(
-        egui::RichText::new("That did not work.")
-            .size(17.0)
-            .color(TEXT),
-    );
+    headline(ui, "Hmm, that didn't go to plan.");
     ui.add_space(10.0);
     egui::ScrollArea::vertical()
         .id_salt("failure")
