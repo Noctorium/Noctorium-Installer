@@ -661,18 +661,6 @@ fn ready(
             )
             .on_disabled_hover_text(missing.as_str());
             ui.add_space(4.0);
-            let rust = product_label(
-                ui,
-                "Noctorium Rust",
-                &or_missing("the player, written in Rust", choosing.rust_size),
-                choosing.rust_size,
-            );
-            ui.add_enabled(
-                choosing.rust_size.is_some(),
-                egui::Checkbox::new(&mut wanted.rust, rust),
-            )
-            .on_disabled_hover_text(missing.as_str());
-            ui.add_space(4.0);
             let song_find = product_label(
                 ui,
                 "Noctorium Song Find",
@@ -684,51 +672,6 @@ fn ready(
                 egui::Checkbox::new(&mut wanted.song_find, song_find),
             )
             .on_disabled_hover_text(missing.as_str());
-            let linux = choosing.found.system.os == noctorium_installer::system::Os::Linux;
-            let windows = choosing.found.system.os == noctorium_installer::system::Os::Windows;
-            for (name, what, size, ticked) in [
-                (
-                    "Noctorium Electron",
-                    "the whole player, in an Electron window",
-                    choosing.electron_size,
-                    &mut wanted.electron,
-                ),
-                (
-                    "Noctorium Tauri",
-                    "the whole player, in a small native window",
-                    choosing.tauri_size,
-                    &mut wanted.tauri,
-                ),
-                (
-                    "Noctorium GTK",
-                    "the whole player, in a GTK window",
-                    choosing.gtk_size,
-                    &mut wanted.gtk,
-                ),
-                (
-                    "Noctorium WinUI",
-                    "the whole player, in a native Windows window",
-                    choosing.winui_size,
-                    &mut wanted.winui,
-                ),
-            ] {
-                // GTK is for Linux alone and WinUI for Windows: said so elsewhere, rather than "not in this
-                // release yet".
-                let only_for = match name {
-                    "Noctorium GTK" if !linux => Some("Linux"),
-                    "Noctorium WinUI" if !windows => Some("Windows"),
-                    _ => None,
-                };
-                let what = match only_for {
-                    Some(system) => format!("for {system} alone"),
-                    None => or_missing(what, size),
-                };
-                ui.add_space(4.0);
-                let label = product_label(ui, name, &what, size);
-                let elsewhere = only_for.map(|system| format!("For {system} alone."));
-                ui.add_enabled(size.is_some(), egui::Checkbox::new(ticked, label))
-                    .on_disabled_hover_text(elsewhere.as_deref().unwrap_or(missing.as_str()));
-            }
         },
     );
 

@@ -266,13 +266,10 @@ update or an uninstall. Asked of a release from before Stats, the installer leav
 installs whatever else was asked for: `--product all` against 0.12.2 is Noctorium and the CLI and a line
 about Stats, and `--product stats` alone installs nothing and exits 0.
 
-**Noctorium Rust** is installed exactly as Noctorium Stats is, from `noctorium-rust-<version>-windows-x64.zip`
-(`Noctorium Rust.exe`), `-linux-x64.tar.gz` (`noctorium-rust`, its `.desktop` file and its icon) and
-`-macos-arm64.zip` or `-macos-x64.zip` (`Noctorium Rust.app`): into `%LOCALAPPDATA%\Programs\Noctorium Rust`
-with a Start menu shortcut and an entry in Installed apps under `...\Uninstall\NoctoriumRust`, into
-`~/.local/share/noctorium-rust` with a menu entry and `noctorium-rust` in `~/.local/bin`, or into
-Applications. Its own update button runs the terminal installer for it once its window has closed. Asked of
-a release from before 0.21.0, the installer leaves it out and says so, as it does Stats.
+**Noctorium Rust, Electron, Tauri, GTK and WinUI** were installed as Noctorium Stats is up to 0.66. From 0.67.0
+they are front-ends of Noctorium, which downloads them from its **Settings › Front end** as
+`noctorium-frontend-<name>-<platform>.zip`; the installers no longer offer them, and leave alone a copy already
+installed.
 
 **Noctorium Song Find** is installed the same way again, from `noctorium-song-find-<version>-windows-x64.zip`
 (`Noctorium Song Find.exe`), `-linux-x64.tar.gz` and `-macos-arm64.zip` or `-macos-x64.zip`, under
@@ -337,10 +334,10 @@ sudo apt-get install musl-tools && rustup target add x86_64-unknown-linux-musl
 | Android, with Android Auto and Android TV | `Noctorium-<version>.apk`, the one APK for phones, cars and TVs from 0.31.0 on |
 | The Noctorium CLI | `noctorium-cli-<version>-windows-x64.zip`, `noctorium-cli-<version>-linux-x64.tar.gz`, `noctorium-cli-<version>-macos-arm64.tar.gz`, `noctorium-cli-<version>-macos-x64.tar.gz`, in the releases that carry it |
 | Noctorium Stats | `noctorium-stats-<version>-windows-x64.zip` (`Noctorium Stats.exe`), `noctorium-stats-<version>-linux-x64.tar.gz` (`noctorium-stats`, its `.desktop` file and its icon), `noctorium-stats-<version>-macos-arm64.zip` and `-macos-x64.zip` (`Noctorium Stats.app`), and `Noctorium-Stats-<version>.apk`, from 0.13.0 on |
-| Noctorium Rust | `noctorium-rust-<version>-windows-x64.zip` (`Noctorium Rust.exe`), `noctorium-rust-<version>-linux-x64.tar.gz` (`noctorium-rust`, its `.desktop` file and its icon), `noctorium-rust-<version>-macos-arm64.zip` and `-macos-x64.zip` (`Noctorium Rust.app`), from 0.21.0 on |
+| Front-ends (Electron, Tauri, GTK, WinUI, Rust) | `noctorium-frontend-<name>-<platform>.zip`, downloaded by Noctorium itself, from 0.67.0 on |
 | Noctorium Song Find | `noctorium-song-find-<version>-windows-x64.zip` (`Noctorium Song Find.exe`), `-linux-x64.tar.gz` (`noctorium-song-find`, its `.desktop` file and its icon), `-macos-arm64.zip` and `-macos-x64.zip` (`Noctorium Song Find.app`), and `Noctorium-Song-Find-<version>.apk`, from 0.27.0 on |
 
-A release is thirty-six files: these thirty-five and `SHA256SUMS.txt`. The release job counts them, and
+A release is fifty-five files: fifty-four and `SHA256SUMS.txt`. The release job counts them, and
 refuses to make a draft that is short of one.
 
 On a Mac, take the disk image for its processor — Apple menu, About This Mac, says Chip for Apple silicon

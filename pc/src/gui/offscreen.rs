@@ -685,22 +685,16 @@ fn every_stage_lays_out() {
     }
 }
 
-/// The choice, as somebody who cannot see it is told of it: nine boxes, each saying what it is and how
-/// big -- or, for the ones against a release from before them, that they are not in it, and for GTK away
-/// from Linux that it is for Linux alone -- Noctorium ticked to begin with, and on Windows a tenth, for the
-/// folder, not ticked.
+/// The choice, as somebody who cannot see it is told of it: four boxes, each saying what it is and how
+/// big -- or, for one against a release from before it, that it is not in it -- Noctorium ticked to begin
+/// with, and on Windows a fifth, for the folder, not ticked. The front-ends are Noctorium's to download.
 #[test]
 fn the_choice_of_products_is_told_to_a_screen_reader_whole() {
     let picture = draw("ready", &|| choosing(Os::Windows, Wanted::default()), false);
     let boxes = picture.checkboxes();
-    assert_eq!(boxes.len(), 10, "{boxes:?}");
-    for later in [
-        "Noctorium Rust",
-        "Noctorium Song Find",
-        "Noctorium Electron",
-        "Noctorium Tauri",
-        "Noctorium WinUI",
-    ] {
+    assert_eq!(boxes.len(), 5, "{boxes:?}");
+    {
+        let later = "Noctorium Song Find";
         assert!(
             boxes
                 .iter()
@@ -775,7 +769,7 @@ fn both_chosen_says_both_and_their_size_together() {
         picture.says("Choose Noctorium, the Noctorium CLI or Noctorium Stats -- or more than one.")
     );
     // Nothing to choose the folder of.
-    assert_eq!(picture.checkboxes().len(), 9);
+    assert_eq!(picture.checkboxes().len(), 4);
 
     let all = Wanted {
         desktop: true,

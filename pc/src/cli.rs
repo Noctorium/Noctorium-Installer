@@ -1766,14 +1766,9 @@ mod tests {
         assert_eq!(install("--product cli").products, Some(Products::CLI));
         assert_eq!(install("--product both").products, Some(Products::BOTH));
         assert_eq!(install("--product stats").products, Some(Products::STATS));
-        assert_eq!(install("--product rust").products, Some(Products::RUST));
         assert_eq!(
             install("--product song-find").products,
             Some(Products::SONG_FIND)
-        );
-        assert_eq!(
-            install("--product desktop,rust").products,
-            Some(Products::DESKTOP.with(Products::RUST))
         );
         assert_eq!(install("--product all").products, Some(Products::ALL));
         assert_eq!(

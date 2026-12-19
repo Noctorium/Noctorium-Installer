@@ -55,17 +55,14 @@ impl Product {
         }
     }
 
-    /// All of them, in the order they are offered, planned and listed.
-    pub const ALL: [Product; 9] = [
+    /// All that are offered, in the order they are offered, planned and listed. Since 0.67.0 Rust, Electron,
+    /// Tauri, GTK and WinUI are front-ends Noctorium downloads from its Settings › Front end, and no longer
+    /// installed on their own; they stay above so what is already installed is still known by name.
+    pub const ALL: [Product; 4] = [
         Product::Desktop,
         Product::Cli,
         Product::Stats,
-        Product::Rust,
         Product::SongFind,
-        Product::Electron,
-        Product::Tauri,
-        Product::Gtk,
-        Product::Winui,
     ];
 }
 
@@ -189,12 +186,8 @@ impl Products {
         desktop: true,
         cli: true,
         stats: true,
-        rust: true,
         song_find: true,
-        electron: true,
-        tauri: true,
-        gtk: true,
-        winui: true,
+        ..Products::NONE
     };
 
     pub fn each(self) -> Vec<Product> {
@@ -204,7 +197,7 @@ impl Products {
             .collect()
     }
 
-    /// What `--product` takes: `desktop`, `cli`, `stats`, `rust`, `song-find`, `electron`, `tauri`, `gtk`, `winui`, `both` (Noctorium and the CLI)
+    /// What `--product` takes: `desktop`, `cli`, `stats`, `song-find`, `both` (Noctorium and the CLI)
     /// or `all`,
     /// or several of them joined by commas or plus signs -- `desktop,stats`. Nothing for a word it does not
     /// know, or for nothing at all.
@@ -215,12 +208,7 @@ impl Products {
                 "desktop" => Products::DESKTOP,
                 "cli" => Products::CLI,
                 "stats" => Products::STATS,
-                "rust" => Products::RUST,
                 "song-find" | "songfind" | "song_find" => Products::SONG_FIND,
-                "electron" => Products::ELECTRON,
-                "tauri" => Products::TAURI,
-                "gtk" => Products::GTK,
-                "winui" => Products::WINUI,
                 "both" => Products::BOTH,
                 "all" => Products::ALL,
                 _ => return None,
@@ -253,6 +241,15 @@ impl Products {
             tauri,
             gtk,
             winui,
+        };
+        // Only what is still offered: the front-ends are Noctorium's to download now.
+        let products = Products {
+            rust: false,
+            electron: false,
+            tauri: false,
+            gtk: false,
+            winui: false,
+            ..products
         };
         (!products.is_empty()).then_some(products)
     }
@@ -2100,12 +2097,7 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  noctorium-cli-
                 Product::Desktop,
                 Product::Cli,
                 Product::Stats,
-                Product::Rust,
-                Product::SongFind,
-                Product::Electron,
-                Product::Tauri,
-                Product::Gtk,
-                Product::Winui,
+                Product::SongFind
             ],
             "always in the same order, whatever order they were asked for in"
         );
@@ -2146,29 +2138,15 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  noctorium-cli-
                 winui: false,
             })
         );
-        assert_eq!(
-            Products::parse("both,stats,rust,song-find,electron,tauri,gtk,winui"),
-            Some(Products::ALL)
-        );
+        assert_eq!(Products::parse("both,stats,song-find"), Some(Products::ALL));
         assert_eq!(Products::parse("song-find"), Some(Products::SONG_FIND));
-        assert_eq!(Products::parse("rust"), Some(Products::RUST));
+        // The front-ends are Noctorium's to download now, not the installers' to offer.
+        for gone in ["rust", "Rust+desktop", "electron", "tauri", "gtk", "winui"] {
+            assert_eq!(Products::parse(gone), None, "{gone}");
+        }
         assert_eq!(
-            Products::parse("Rust+desktop"),
-            Some(Products {
-                desktop: true,
-                cli: false,
-                stats: false,
-                rust: true,
-                song_find: false,
-                electron: false,
-                tauri: false,
-                gtk: false,
-                winui: false,
-            })
-        );
-        assert_eq!(
-            Products::from_choice(false, false, false, true, false, false, false, false, false),
-            Some(Products::RUST)
+            Products::from_choice(false, false, false, true, false, true, true, true, true),
+            None
         );
         assert_eq!(
             Products::parse("stats, desktop"),
@@ -2285,336 +2263,6 @@ eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee  Noctorium-Stat
         assert!(plan.items.iter().any(|i| i.product == Product::Desktop));
         assert!(
             plan.notes.iter().any(|n| n.contains("Noctorium Song Find")),
-            "{:?}",
-            plan.notes
-        );
-    }
-
-    // ------------------------------------------------------------ Noctorium Electron, Tauri and GTK
-
-    const SHELL_SUMS: &str = "\
-a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1  noctorium-electron-0.44.2-windows-x64.zip
-a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2  noctorium-electron-0.44.2-linux-x64.tar.gz
-b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1  noctorium-tauri-0.44.2-windows-x64.zip
-b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2  noctorium-tauri-0.44.2-linux-x64.tar.gz
-c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2  noctorium-gtk-0.44.2-linux-x64.tar.gz
-";
-
-    /// A release with Electron, Tauri and GTK beside Stats, as 0.44.2 is: and their installers beside their
-    /// archives, which none of them may take for its own.
-    fn with_shells(found: Found) -> Found {
-        let mut names: Vec<&str> = WITH_STATS.to_vec();
-        names.extend([
-            "noctorium-electron-0.44.2-windows-x64-setup.exe",
-            "noctorium-electron-0.44.2-windows-x64.zip",
-            "noctorium-electron-0.44.2-linux-x64.AppImage",
-            "noctorium-electron-0.44.2-linux-x64.tar.gz",
-            "noctorium-tauri-0.44.2-windows-x64.zip",
-            "noctorium-tauri-0.44.2-linux-x64.deb",
-            "noctorium-tauri-0.44.2-linux-x64.tar.gz",
-            "noctorium-gtk-0.44.2-linux-x64.tar.gz",
-        ]);
-        Found {
-            release: release(&names),
-            checksums: Some(format!("{SUMS}{STATS_SUMS}{SHELL_SUMS}")),
-            ..found
-        }
-    }
-
-    #[test]
-    fn windows_unpacks_electron_and_tauri_into_folders_of_their_own() {
-        let mut found = with_shells(found(windows(), ON_WINDOWS));
-        found.places.start_menu = Some(r"C:\Start".into());
-        let plan =
-            plan(&found, only(Products::ELECTRON.with(Products::TAURI))).expect("should plan");
-        let picked: Vec<(Method, &str)> = plan
-            .items
-            .iter()
-            .map(|i| (i.method, i.asset.name.as_str()))
-            .collect();
-        assert_eq!(
-            picked,
-            vec![
-                (
-                    Method::ElectronWindows,
-                    "noctorium-electron-0.44.2-windows-x64.zip"
-                ),
-                (
-                    Method::TauriWindows,
-                    "noctorium-tauri-0.44.2-windows-x64.zip"
-                ),
-            ]
-        );
-        let folder =
-            PathBuf::from(r"C:\Users\Sam\AppData\Local\Programs").join("Noctorium Electron");
-        assert!(matches!(
-            &plan.items[0].actions[0],
-            Action::UnpackStats { program, into, .. }
-                if std::ptr::eq(*program, &install::ELECTRON) && *into == folder
-        ));
-    }
-
-    #[test]
-    fn linux_unpacks_gtk_links_it_and_puts_it_in_the_menu() {
-        let found = with_shells(found(
-            linux(Some(Family::Debian), Some(PackageManager::Apt)),
-            ALL,
-        ));
-        let plan = plan(&found, only(Products::GTK)).expect("should plan");
-        let item = &plan.items[0];
-        assert_eq!(item.method, Method::GtkLinux);
-        assert_eq!(item.asset.name, "noctorium-gtk-0.44.2-linux-x64.tar.gz");
-        assert_eq!(item.published, "c2".repeat(32));
-        assert!(matches!(
-            &item.actions[0],
-            Action::UnpackStats { program, link: Some(link), .. }
-                if std::ptr::eq(*program, &install::GTK)
-                    && link.as_path() == Path::new("/home/sam/.local/bin/noctorium-gtk")
-        ));
-        assert!(matches!(&item.actions[1], Action::MenuEntry { .. }));
-    }
-
-    #[test]
-    fn gtk_is_left_out_of_windows_with_a_word_and_the_rest_goes_ahead() {
-        let mut found = with_shells(found(windows(), ON_WINDOWS));
-        found.places.start_menu = Some(r"C:\Start".into());
-        let plan = plan(&found, only(Products::GTK.with(Products::ELECTRON)))
-            .expect("should plan the rest");
-        let products: Vec<Product> = plan.items.iter().map(|i| i.product).collect();
-        assert_eq!(products, vec![Product::Electron]);
-        assert!(
-            plan.notes.iter().any(|n| n.contains("for Linux alone")),
-            "{:?}",
-            plan.notes
-        );
-    }
-
-    #[test]
-    fn a_release_before_them_leaves_electron_out_with_a_word() {
-        let found = with_stats(found(windows(), ON_WINDOWS));
-        let plan = plan(&found, only(Products::DESKTOP.with(Products::ELECTRON)))
-            .expect("should plan the rest");
-        assert!(!plan.items.iter().any(|i| i.product == Product::Electron));
-        assert!(
-            plan.notes
-                .iter()
-                .any(|n| n.contains("Noctorium Electron") && n.contains("0.44.2")),
-            "{:?}",
-            plan.notes
-        );
-    }
-
-    #[test]
-    fn the_new_ones_are_asked_for_by_name() {
-        assert_eq!(Products::parse("electron"), Some(Products::ELECTRON));
-        assert_eq!(
-            Products::parse("tauri,gtk"),
-            Some(Products::TAURI.with(Products::GTK))
-        );
-        let all = Products::parse("all").expect("all");
-        assert!(all.electron && all.tauri && all.gtk && all.winui);
-        assert_eq!(Products::parse("winui"), Some(Products::WINUI));
-    }
-
-    // ------------------------------------------------------------ Noctorium WinUI
-
-    /// A release with Noctorium WinUI beside the other three, as 0.45.0 is.
-    fn with_winui(found: Found) -> Found {
-        let mut found = with_shells(found);
-        found
-            .release
-            .assets
-            .extend(release(&["noctorium-winui-0.45.0-windows-x64.zip"]).assets);
-        found.checksums = found.checksums.map(|sums| {
-            format!("{sums}d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1  noctorium-winui-0.45.0-windows-x64.zip\n")
-        });
-        found
-    }
-
-    #[test]
-    fn windows_unpacks_winui_into_a_folder_of_its_own_in_the_start_menu() {
-        let mut found = with_winui(found(windows(), ON_WINDOWS));
-        found.places.start_menu = Some(r"C:\Start".into());
-        let plan = plan(&found, only(Products::WINUI)).expect("should plan");
-        let item = &plan.items[0];
-        assert_eq!(item.method, Method::WinuiWindows);
-        assert_eq!(item.asset.name, "noctorium-winui-0.45.0-windows-x64.zip");
-        assert_eq!(item.published, "d1".repeat(32));
-        let folder = PathBuf::from(r"C:\Users\Sam\AppData\Local\Programs").join("Noctorium WinUI");
-        assert!(matches!(
-            &item.actions[0],
-            Action::UnpackStats { program, into, .. }
-                if std::ptr::eq(*program, &install::WINUI) && *into == folder
-        ));
-        assert!(matches!(&item.actions[1], Action::StartMenuShortcut { .. }));
-    }
-
-    #[test]
-    fn winui_is_left_out_of_linux_with_a_word_and_the_rest_goes_ahead() {
-        let found = with_winui(found(
-            linux(Some(Family::Debian), Some(PackageManager::Apt)),
-            ALL,
-        ));
-        let plan =
-            plan(&found, only(Products::WINUI.with(Products::GTK))).expect("should plan the rest");
-        let products: Vec<Product> = plan.items.iter().map(|i| i.product).collect();
-        assert_eq!(products, vec![Product::Gtk]);
-        assert!(
-            plan.notes.iter().any(|n| n.contains("for Windows alone")),
-            "{:?}",
-            plan.notes
-        );
-    }
-
-    #[test]
-    fn a_release_before_winui_leaves_it_out_with_a_word() {
-        let mut found = with_shells(found(windows(), ON_WINDOWS));
-        found.places.start_menu = Some(r"C:\Start".into());
-        let plan = plan(&found, only(Products::ELECTRON.with(Products::WINUI)))
-            .expect("should plan the rest");
-        assert!(!plan.items.iter().any(|i| i.product == Product::Winui));
-        assert!(
-            plan.notes
-                .iter()
-                .any(|n| n.contains("Noctorium WinUI") && n.contains("0.45.0")),
-            "{:?}",
-            plan.notes
-        );
-    }
-
-    // ------------------------------------------------------------ Noctorium Rust
-
-    const RUST_SUMS: &str = "\
-1111111111111111111111111111111111111111111111111111111111111111  noctorium-rust-0.7.0-windows-x64.zip
-2222222222222222222222222222222222222222222222222222222222222222  noctorium-rust-0.7.0-linux-x64.tar.gz
-3333333333333333333333333333333333333333333333333333333333333333  noctorium-rust-0.7.0-macos-arm64.zip
-4444444444444444444444444444444444444444444444444444444444444444  noctorium-rust-0.7.0-macos-x64.zip
-";
-
-    /// A release with Noctorium Rust beside Stats and the rest, as 0.21.0 is.
-    fn with_rust(found: Found) -> Found {
-        let mut names: Vec<&str> = WITH_STATS.to_vec();
-        names.extend([
-            "noctorium-rust-0.7.0-windows-x64.zip",
-            "noctorium-rust-0.7.0-linux-x64.tar.gz",
-            "noctorium-rust-0.7.0-macos-arm64.zip",
-            "noctorium-rust-0.7.0-macos-x64.zip",
-        ]);
-        Found {
-            release: release(&names),
-            checksums: Some(format!("{SUMS}{STATS_SUMS}{RUST_SUMS}")),
-            ..found
-        }
-    }
-
-    fn plan_all(found: &Found) -> Vec<Method> {
-        plan(found, only(Products::ALL))
-            .expect("should plan")
-            .items
-            .iter()
-            .map(|item| item.method)
-            .collect()
-    }
-
-    #[test]
-    fn windows_unpacks_noctorium_rust_into_its_own_folder_with_a_shortcut_and_an_uninstaller() {
-        let mut found = with_rust(found(windows(), ON_WINDOWS));
-        found.places.start_menu =
-            Some(r"C:\Users\Sam\AppData\Roaming\Microsoft\Windows\Start Menu\Programs".into());
-        let plan = plan(&found, only(Products::RUST)).expect("should plan");
-        assert_eq!(plan.items.len(), 1);
-        let item = &plan.items[0];
-        assert_eq!(item.product, Product::Rust);
-        assert_eq!(item.method, Method::RustWindows);
-        assert_eq!(item.asset.name, "noctorium-rust-0.7.0-windows-x64.zip");
-        assert_eq!(item.published, "1".repeat(64));
-        let folder = PathBuf::from(r"C:\Users\Sam\AppData\Local\Programs").join("Noctorium Rust");
-        let shortcut =
-            PathBuf::from(r"C:\Users\Sam\AppData\Roaming\Microsoft\Windows\Start Menu\Programs")
-                .join("Noctorium Rust.lnk");
-        assert_eq!(
-            item.actions,
-            vec![
-                Action::UnpackStats {
-                    program: &install::RUST,
-                    archive: download_folder().join("noctorium-rust-0.7.0-windows-x64.zip"),
-                    into: folder.clone(),
-                    link: None,
-                },
-                Action::StartMenuShortcut {
-                    program: &install::RUST,
-                    folder: folder.clone(),
-                    shortcut: shortcut.clone(),
-                },
-                Action::ListInstalled {
-                    program: &install::RUST,
-                    folder,
-                    shortcut,
-                    version: "0.7.0".into(),
-                },
-            ]
-        );
-        assert!(item.start.contains("Noctorium Rust"), "{}", item.start);
-        assert_eq!(
-            plan_all(&found),
-            vec![
-                Method::WindowsMsi,
-                Method::CliWindows,
-                Method::StatsWindows,
-                Method::RustWindows
-            ]
-        );
-    }
-
-    #[test]
-    fn linux_and_each_mac_get_noctorium_rust_as_they_get_stats() {
-        let found = with_rust(found(
-            linux(Some(Family::Debian), Some(PackageManager::Apt)),
-            ALL,
-        ));
-        let plan = plan(&found, only(Products::RUST)).expect("should plan");
-        let item = &plan.items[0];
-        assert_eq!(item.method, Method::RustLinux);
-        assert_eq!(item.asset.name, "noctorium-rust-0.7.0-linux-x64.tar.gz");
-        assert!(matches!(
-            &item.actions[0],
-            Action::UnpackStats { program, link: Some(link), .. }
-                if *program == &install::RUST && link.ends_with("noctorium-rust")
-        ));
-        assert!(
-            matches!(&item.actions[1], Action::MenuEntry { program, .. } if *program == &install::RUST)
-        );
-        assert!(!plan.needs_password(), "for this user alone");
-        for (arch, file) in [
-            (Arch::Aarch64, "noctorium-rust-0.7.0-macos-arm64.zip"),
-            (Arch::X86_64, "noctorium-rust-0.7.0-macos-x64.zip"),
-        ] {
-            let found = with_rust(found_on_a_mac(arch, WITH_MACS));
-            let on_a_mac = super::plan(&found, only(Products::RUST)).expect("should plan");
-            let item = &on_a_mac.items[0];
-            assert_eq!(item.method, Method::RustMac);
-            assert_eq!(item.asset.name, file);
-            assert!(matches!(
-                &item.actions[0],
-                Action::PlaceZippedApp { app, .. } if app == "Noctorium Rust.app"
-            ));
-        }
-    }
-
-    #[test]
-    fn a_release_from_before_noctorium_rust_leaves_it_out_and_installs_the_rest() {
-        let mut found = with_stats(found(windows(), ON_WINDOWS));
-        found.places.start_menu =
-            Some(r"C:\Users\Sam\AppData\Roaming\Microsoft\Windows\Start Menu\Programs".into());
-        assert_eq!(rust_asset(&found), None);
-        let plan = plan(&found, only(Products::ALL)).expect("should plan the rest");
-        assert!(!plan.items.iter().any(|i| i.product == Product::Rust));
-        assert!(plan.items.iter().any(|i| i.product == Product::Stats));
-        assert!(
-            plan.notes
-                .iter()
-                .any(|n| n.contains("Noctorium Rust is not in v0.7.0")
-                    && n.contains("noctorium-rust-<version>-")),
             "{:?}",
             plan.notes
         );

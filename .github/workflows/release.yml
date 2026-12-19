@@ -454,8 +454,8 @@ jobs:
       mobile_ref: ${{ startsWith(inputs.desktop_ref, 'v') && inputs.desktop_ref || github.ref_name }}
     secrets: inherit
 
-  # Noctorium Rust, from Noctorium-Desktop-Rust at the same tag: an archive for Windows, Linux and each kind
-  # of Mac, built and checked as Noctorium Stats' are. See rust.yml.
+  # Noctorium Rust, from Noctorium-Desktop-Rust at the same tag: a front-end of Noctorium for Windows, Linux
+  # and each kind of Mac, built and checked as Noctorium Stats' are. See rust.yml.
   rust:
     name: Noctorium Rust
     uses: ./.github/workflows/rust.yml
@@ -477,11 +477,10 @@ jobs:
     secrets: inherit
 
   # Noctorium Electron, Tauri, GTK and WinUI, from noctorium-desktop-electron, noctorium-desktop-tauri, Noctorium-gtk-
-  # and Noctorium-Win-Ui-3 at the same tag, each carrying the Noctorium CLI this run built as its engine: eighteen
-  # files. See shells.yml.
+  # and Noctorium-Win-Ui-3 at the same tag: front-ends Noctorium downloads, with no engine inside. Ten files.
+  # See shells.yml.
   shells:
     name: Noctorium Electron, Tauri, GTK and WinUI
-    needs: [cli, macos]
     uses: ./.github/workflows/shells.yml
     with:
       version: ${{ inputs.version || github.ref_name }}
@@ -492,7 +491,7 @@ jobs:
     name: Publish the release
     # linux is linux.yml: the .deb, the .rpm, the Arch package, the AppImage and the Flatpak, every one of
     # which has to succeed. pc-installer is both systems' window and terminal installers, and stats is all
-    # five files of Noctorium Stats, rust the four of Noctorium Rust, and song-find the five of Noctorium
+    # five files of Noctorium Stats, rust the four front-end zips of Noctorium Rust, and song-find the five of Noctorium
     # Song Find.
     needs: [windows, linux, macos, android, lite, ios, cli, pc-installer, phone-installer, stats, account, rust, song-find, shells]
     runs-on: ubuntu-latest
@@ -526,9 +525,10 @@ jobs:
           # since 0.38.1 the TV's and the car's APKs beside the phone's, thirty-nine; since 0.43.0 Noctorium
           # Account's five, forty-four; since 0.44.0 Noctorium Electron's four, Tauri's four and GTK's one, fifty-three;
           # since 0.44.2 the archives of Electron and Tauri that the installers unpack, four each, sixty-one;
-          # since 0.45.0 Noctorium WinUI's one, sixty-two.
-          if [ "$count" -ne 62 ]; then
-            echo "::error::Expected 62 files before the checksums, and there are $count."
+          # since 0.45.0 Noctorium WinUI's one, sixty-two; since 0.67.0 the twenty-two downloads of Rust, Electron,
+          # Tauri, GTK and WinUI are fourteen front-end zips Noctorium downloads itself, fifty-four.
+          if [ "$count" -ne 54 ]; then
+            echo "::error::Expected 54 files before the checksums, and there are $count."
             exit 1
           fi
           # And Noctorium Stats' by name, since the installers find them by name.
@@ -538,10 +538,11 @@ jobs:
               "Noctorium-Stats-$version.apk"; do
             test -f "release/$name" || { echo "::error::No $name in the release."; exit 1; }
           done
-          # And Noctorium Rust's, by name, for the same reason.
-          for name in "noctorium-rust-$version-windows-x64.zip" "noctorium-rust-$version-linux-x64.tar.gz" \
-              "noctorium-rust-$version-macos-arm64.zip" "noctorium-rust-$version-macos-x64.zip"; do
-            test -f "release/$name" || { echo "::error::No $name in the release."; exit 1; }
+          # And the front-ends, by name, since Noctorium's Settings › Front end downloads them by name.
+          for name in electron-windows-x64 electron-linux-x64 electron-macos-arm64 electron-macos-x64 \
+              tauri-windows-x64 tauri-linux-x64 tauri-macos-arm64 tauri-macos-x64 gtk-linux-x64 winui-windows-x64 \
+              rust-windows-x64 rust-linux-x64 rust-macos-arm64 rust-macos-x64; do
+            test -f "release/noctorium-frontend-$name.zip" || { echo "::error::No noctorium-frontend-$name.zip in the release."; exit 1; }
           done
           # And Noctorium Song Find's, which its own updaters and Obtainium look for by name too.
           for name in "noctorium-song-find-$version-windows-x64.zip" "noctorium-song-find-$version-linux-x64.tar.gz" \
@@ -586,11 +587,7 @@ jobs:
             | Noctorium CLI: the player in a terminal, and `noctorium web` for the browsers in the house | `noctorium-cli-*-windows-x64.zip`, `noctorium-cli-*-linux-x64.tar.gz`, `noctorium-cli-*-macos-arm64.tar.gz`, `noctorium-cli-*-macos-x64.tar.gz` |
             | Noctorium Stats: your listening, in figures, from your Noctorium account | `noctorium-stats-*-windows-x64.zip`, `noctorium-stats-*-linux-x64.tar.gz`, `noctorium-stats-*-macos-arm64.zip`, `noctorium-stats-*-macos-x64.zip`, and for Android `Noctorium-Stats-*.apk` |
             | Noctorium Account: your Noctorium account -- picture, name, email, password, two-step and scrobbling -- without a browser | `noctorium-account-*-windows-x64.zip`, `noctorium-account-*-linux-x64.tar.gz`, `noctorium-account-*-macos-arm64.zip`, `noctorium-account-*-macos-x64.zip`, and for Android `Noctorium-Account-*.apk` |
-            | Noctorium Electron: the whole player in its own window, on Noctorium's Kotlin engine | `noctorium-electron-*-windows-x64-setup.exe`, `noctorium-electron-*-linux-x64.AppImage`, `noctorium-electron-*-macos-arm64.dmg`, `noctorium-electron-*-macos-x64.dmg`, or the installers |
-            | Noctorium Tauri: the same, in a small native window | `noctorium-tauri-*-windows-x64-setup.exe`, `noctorium-tauri-*-linux-x64.deb`, `noctorium-tauri-*-macos-arm64.dmg`, `noctorium-tauri-*-macos-x64.dmg`, or the installers |
-            | Noctorium GTK: the same, in a GTK 4 window for Linux, with mpv and yt-dlp inside | `noctorium-gtk-*-linux-x64.tar.gz`, or the installers |
-            | Noctorium WinUI: the same, in a native WinUI 3 window for Windows | `noctorium-winui-*-windows-x64.zip`, or the installers |
-            | Noctorium Rust: the same player written in Rust, one native program | `noctorium-rust-*-windows-x64.zip`, `noctorium-rust-*-linux-x64.tar.gz`, `noctorium-rust-*-macos-arm64.zip`, `noctorium-rust-*-macos-x64.zip` |
+            | Front-ends: Noctorium in an Electron, Tauri, GTK, WinUI or Rust window | not downloaded by hand: Noctorium's **Settings › Front end** downloads them (`noctorium-frontend-*.zip`) and opens them |
             | Noctorium Song Find: which song is playing, from the microphone or the computer's own sound | `noctorium-song-find-*-windows-x64.zip`, `noctorium-song-find-*-linux-x64.tar.gz`, `noctorium-song-find-*-macos-arm64.zip`, `noctorium-song-find-*-macos-x64.zip`, and for Android `Noctorium-Song-Find-*.apk` |
 
             Or take an installer instead, which fetches whichever release is latest at the time and
@@ -603,7 +600,7 @@ jobs:
             | macOS | the disk image is the installer | `noctorium-installer-cli-macos`, for Apple silicon and Intel |
             | Android, phones, TVs and cars | `Noctorium-Installer-android.apk` | |
 
-            The installers offer Noctorium, the Noctorium CLI, Noctorium Stats, Noctorium Rust, Noctorium Song Find, Noctorium Electron, Noctorium Tauri, Noctorium GTK and Noctorium WinUI, any or all of them. The
+            The installers offer Noctorium, the Noctorium CLI, Noctorium Stats and Noctorium Song Find, any or all of them. The
             terminal installer asks which and which format, or takes `--product`, `--yes` and the
             defaults; `--help` says the rest.
 

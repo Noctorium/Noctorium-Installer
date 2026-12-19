@@ -1,22 +1,18 @@
 name: Noctorium Electron, Tauri, GTK and WinUI
 
-# The four windows around Noctorium's Kotlin engine -- noctorium-desktop-electron, noctorium-desktop-tauri,
-# Noctorium-gtk- and Noctorium-Win-Ui-3 -- each with the Noctorium CLI built earlier in the same run inside it, so a release's shells run
-# the release's own engine (`noctorium web --shell`). Eighteen files:
+# The four front-ends that show Noctorium's player page -- noctorium-desktop-electron, noctorium-desktop-tauri,
+# Noctorium-gtk- and Noctorium-Win-Ui-3. None carries an engine: Noctorium downloads them from its Settings ›
+# Front end, for its own version, and opens them with the address of the page it serves. Ten files:
 #
-#   noctorium-electron-<version>-windows-x64-setup.exe, and -windows-x64.zip
-#   noctorium-electron-<version>-linux-x64.AppImage, and -linux-x64.tar.gz
-#   noctorium-electron-<version>-macos-arm64.dmg and -macos-x64.dmg, and a .zip of each
-#   noctorium-tauri-<version>-windows-x64-setup.exe, and -windows-x64.zip
-#   noctorium-tauri-<version>-linux-x64.deb, and -linux-x64.tar.gz
-#   noctorium-tauri-<version>-macos-arm64.dmg and -macos-x64.dmg, and a .zip of each
-#   noctorium-gtk-<version>-linux-x64.tar.gz       with mpv and yt-dlp inside, so nothing is installed by hand
-#   noctorium-winui-<version>-windows-x64.zip      a folder with .NET and the Windows App SDK inside
+#   noctorium-frontend-electron-<platform>.zip   windows-x64, linux-x64, macos-arm64, macos-x64
+#   noctorium-frontend-tauri-<platform>.zip      the same four
+#   noctorium-frontend-gtk-linux-x64.zip
+#   noctorium-frontend-winui-windows-x64.zip
 #
-# The installers and disk images are for people; the archives are what the installers in pc/ unpack, named
-# as Noctorium Stats' are, with the engine inside beside the program.
+# Each holds the program and a frontend.json, {"run": "<the program, relative to the zip's root>"}, which is
+# what Noctorium starts. The names carry no version: the release they are in is Noctorium's own.
 #
-# Called by release.yml after its cli and macos jobs, whose cli-* artifacts are the engines.
+# Called by release.yml, and by packaging.yml to try it without a release.
 on:
   workflow_call:
     inputs:
@@ -25,7 +21,7 @@ on:
         required: true
         type: string
       ref:
-        description: 'The branch, tag or commit of the three repositories to build'
+        description: 'The branch, tag or commit of the four repositories to build'
         required: false
         type: string
         default: 'main'
@@ -33,6 +29,22 @@ on:
 permissions:
   contents: read
 
+env:
+  # The front-end's zip from a folder: <folder> <program in it> <zip>. frontend.json is written beside the
+  # program, and the folder's contents go at the zip's root. A Mac's with ditto, which keeps an .app whole.
+  FRONTEND_ZIP: |
+    set -euo pipefail
+    stage=$1 run=$2 zip=$3
+    test -e "$stage/$run" || { echo "::error::No $run in $stage"; ls -la "$stage"; exit 1; }
+    printf '{"run":"%s"}' "$run" > "$stage/frontend.json"
+    mkdir -p "$(dirname "$zip")"
+    zip="$(cd "$(dirname "$zip")" && pwd)/$(basename "$zip")"
+    case "$RUNNER_OS" in
+      Windows) (cd "$stage" && 7z a -tzip -r "$zip" . > /dev/null) ;;
+      macOS) ditto -c -k "$stage" "$zip" ;;
+      *) (cd "$stage" && zip -qr "$zip" .) ;;
+    esac
+    ls -la "$zip"
 jobs:
   electron:
     name: Noctorium Electron for ${{ matrix.platform }}
@@ -40,10 +52,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { platform: windows-x64, runner: windows-latest, cli: cli-windows-latest, target: --win nsis zip, built: '*.exe', out: windows-x64-setup.exe, archive: '*.zip', archive_out: windows-x64.zip }
-          - { platform: linux-x64, runner: ubuntu-latest, cli: cli-ubuntu-latest, target: --linux AppImage tar.gz, built: '*.AppImage', out: linux-x64.AppImage, archive: '*.tar.gz', archive_out: linux-x64.tar.gz }
-          - { platform: macos-arm64, runner: macos-15, cli: cli-macos-arm64, target: --mac dmg zip --arm64, built: '*.dmg', out: macos-arm64.dmg, archive: '*.zip', archive_out: macos-arm64.zip }
-          - { platform: macos-x64, runner: macos-15-intel, cli: cli-macos-x64, target: --mac dmg zip --x64, built: '*.dmg', out: macos-x64.dmg, archive: '*.zip', archive_out: macos-x64.zip }
+          - { platform: windows-x64, runner: windows-latest, target: --win dir, built: win-unpacked, run: 'Noctorium Electron.exe' }
+          - { platform: linux-x64, runner: ubuntu-latest, target: --linux dir, built: linux-unpacked, run: noctorium-electron }
+          - { platform: macos-arm64, runner: macos-15, target: --mac dir --arm64, built: mac-arm64, run: 'Noctorium Electron.app' }
+          - { platform: macos-x64, runner: macos-15-intel, target: --mac dir --x64, built: mac, run: 'Noctorium Electron.app' }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     defaults:
@@ -57,30 +69,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ matrix.cli }}
-          path: cli-archive
-      - name: Test, and package with this release's engine
+      - name: Test, and package the front-end
         run: |
           set -euo pipefail
           npm ci
           npm test
-          # Git Bash's tar is GNU tar, which can't read the Windows CLI's zip; Windows' own bsdtar can.
-          if [ "$RUNNER_OS" = Windows ]; then unpack=/c/Windows/System32/tar.exe; else unpack=tar; fi
-          mkdir cli && "$unpack" -xf cli-archive/* -C cli
-          node scripts/fetch-engine.js --from cli
           npx electron-builder ${{ matrix.target }} --publish never
-          mkdir out
-          cp dist/${{ matrix.built }} "out/noctorium-electron-${VERSION#v}-${{ matrix.out }}"
-          cp dist/${{ matrix.archive }} "out/noctorium-electron-${VERSION#v}-${{ matrix.archive_out }}"
-          ls -la out
+          bash -c "$FRONTEND_ZIP" frontend-zip "dist/${{ matrix.built }}" "${{ matrix.run }}" "out/noctorium-frontend-electron-${{ matrix.platform }}.zip"
         env:
-          VERSION: ${{ inputs.version }}
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - uses: actions/upload-artifact@v4
         with:
-          name: electron-${{ matrix.platform }}
+          name: frontend-electron-${{ matrix.platform }}
           path: out/*
           if-no-files-found: error
 
@@ -90,18 +90,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { platform: windows-x64, runner: windows-latest, cli: cli-windows-latest, bundle: nsis, built: 'nsis/*.exe', out: windows-x64-setup.exe }
-          - { platform: linux-x64, runner: ubuntu-24.04, cli: cli-ubuntu-latest, bundle: deb, built: 'deb/*.deb', out: linux-x64.deb }
-          - { platform: macos-arm64, runner: macos-15, cli: cli-macos-arm64, bundle: 'app,dmg', built: 'dmg/*.dmg', out: macos-arm64.dmg }
+          - { platform: windows-x64, runner: windows-latest, bundle: '', run: noctorium-tauri.exe }
+          - { platform: linux-x64, runner: ubuntu-24.04, bundle: '', run: noctorium-tauri }
+          - { platform: macos-arm64, runner: macos-15, bundle: app, run: 'Noctorium Tauri.app' }
           # The Intel Mac's is cross-built on Apple silicon, three times faster than on GitHub's scarce Intel runners.
-          - { platform: macos-x64, runner: macos-15, cli: cli-macos-x64, bundle: 'app,dmg', built: 'dmg/*.dmg', out: macos-x64.dmg, target: x86_64-apple-darwin }
+          - { platform: macos-x64, runner: macos-15, bundle: app, run: 'Noctorium Tauri.app', target: x86_64-apple-darwin }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     defaults:
       run:
         shell: bash
-    env:
-      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -119,20 +117,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev patchelf
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ matrix.cli }}
-          path: cli-archive
-      - name: Test, and bundle with this release's engine
+      - name: Test, and build the front-end
         run: |
           set -euo pipefail
           # Tested where it runs: the Intel Mac's build is cross-built on the Apple silicon the arm64 one tests on.
           if [ -z "${{ matrix.target }}" ]; then (cd src-tauri && cargo test); fi
-          # Git Bash's tar is GNU tar, which can't read the Windows CLI's zip; Windows' own bsdtar can.
-          if [ "$RUNNER_OS" = Windows ]; then unpack=/c/Windows/System32/tar.exe; else unpack=tar; fi
-          mkdir cli && "$unpack" -xf cli-archive/* -C cli
-          node scripts/fetch-engine.js --from cli
-          # Tauri's own prebuilt command line, rather than compiling it here (ten minutes and more each run).
           release=src-tauri/target/release
           target_args=""
           if [ -n "${{ matrix.target }}" ]; then
@@ -140,36 +129,27 @@ jobs:
             target_args="--target ${{ matrix.target }}"
             release="src-tauri/target/${{ matrix.target }}/release"
           fi
-          (cd src-tauri && npx --yes @tauri-apps/cli@^2 build --bundles ${{ matrix.bundle }} $target_args)
-          mkdir out
-          cp $release/bundle/${{ matrix.built }} "out/noctorium-tauri-${VERSION#v}-${{ matrix.out }}"
-          # And the archive the installers unpack: the program with the engine beside it, or the Mac's app.
-          archive="out/noctorium-tauri-${VERSION#v}-${{ matrix.platform }}"
-          case "${{ matrix.platform }}" in
-            windows-x64)
-              mkdir stage && cp src-tauri/target/release/noctorium-tauri.exe stage/ && cp -a engine stage/
-              (cd stage && 7z a -tzip -r "../$archive.zip" . > /dev/null) ;;
-            linux-x64)
-              mkdir -p stage/noctorium-tauri && cp src-tauri/target/release/noctorium-tauri stage/noctorium-tauri/
-              cp -a engine stage/noctorium-tauri/ && cp ui/noctorium.png stage/noctorium-tauri/noctorium-tauri.png
-              tar -czf "$archive.tar.gz" -C stage noctorium-tauri ;;
-            macos-*)
-              ditto -c -k --keepParent "$release/bundle/macos/Noctorium Tauri.app" "$archive.zip" ;;
-          esac
-          ls -la out
+          mkdir stage
+          if [ -n "${{ matrix.bundle }}" ]; then
+            # Tauri's own prebuilt command line, rather than compiling it here (ten minutes and more each run).
+            (cd src-tauri && npx --yes @tauri-apps/cli@^2 build --bundles ${{ matrix.bundle }} $target_args)
+            cp -R "$release/bundle/macos/Noctorium Tauri.app" stage/
+          else
+            (cd src-tauri && npx --yes @tauri-apps/cli@^2 build --no-bundle $target_args)
+            cp "$release/${{ matrix.run }}" stage/
+            if [ "$RUNNER_OS" = Linux ]; then cp ui/noctorium.png stage/noctorium-tauri.png; fi
+          fi
+          bash -c "$FRONTEND_ZIP" frontend-zip stage "${{ matrix.run }}" "out/noctorium-frontend-tauri-${{ matrix.platform }}.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: tauri-${{ matrix.platform }}
+          name: frontend-tauri-${{ matrix.platform }}
           path: out/*
           if-no-files-found: error
 
   gtk:
     name: Noctorium GTK for linux-x64
-    # Ubuntu 24.04, the oldest Linux with WebKitGTK 6.0: the mpv it brings along runs on it and anything newer.
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    env:
-      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -177,38 +157,25 @@ jobs:
           ref: ${{ inputs.ref }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: GTK 4, WebKitGTK, mpv and patchelf
+      - name: GTK 4 and WebKitGTK
         run: |
           for try in 1 2 3 4 5 6; do
-            sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y libgtk-4-dev libwebkitgtk-6.0-dev mpv patchelf && break
+            sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y libgtk-4-dev libwebkitgtk-6.0-dev && break
             if [ "$try" = 6 ]; then exit 1; fi
             sleep 60
           done
-      - uses: actions/download-artifact@v4
-        with:
-          name: cli-ubuntu-latest
-          path: cli-archive
-      - name: Test, build, and bring the engine, mpv and yt-dlp along
+      - name: Test, and build the front-end
         run: |
           set -euo pipefail
           cargo test --release
           cargo build --release
-          dir=out/noctorium-gtk
-          mkdir -p "$dir/engine"
-          cp target/release/noctorium-gtk data/app.noctorium.gtk.desktop data/app.noctorium.gtk.png "$dir/"
-          # Also by the names the installers look for beside the program, so the menu entry they make keeps
-          # the window's own (its StartupWMClass) and the icon.
-          cp data/app.noctorium.gtk.desktop "$dir/noctorium-gtk.desktop"
-          cp data/app.noctorium.gtk.png "$dir/noctorium-gtk.png"
-          tar -xzf cli-archive/*.tar.gz -C "$dir/engine" --strip-components=1
-          test -x "$dir/engine/bin/noctorium"
-          sh scripts/bundle-tools.sh "$dir"
-          tar -czf "out/noctorium-gtk-${VERSION#v}-linux-x64.tar.gz" -C out noctorium-gtk
-          ls -la out
+          mkdir stage
+          cp target/release/noctorium-gtk data/app.noctorium.gtk.desktop data/app.noctorium.gtk.png stage/
+          bash -c "$FRONTEND_ZIP" frontend-zip stage noctorium-gtk out/noctorium-frontend-gtk-linux-x64.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: gtk-linux-x64
-          path: out/*.tar.gz
+          name: frontend-gtk-linux-x64
+          path: out/*
           if-no-files-found: error
 
   winui:
@@ -229,27 +196,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/download-artifact@v4
-        with:
-          name: cli-windows-latest
-          path: cli-archive
-      - name: Test, and publish with this release's engine
+      - name: Test, and publish the front-end
         run: |
           set -euo pipefail
           dotnet test tests/Noctorium.WinUI.Tests
-          # Git Bash's tar is GNU tar, which can't read the Windows CLI's zip; Windows' own bsdtar can.
-          mkdir cli && /c/Windows/System32/tar.exe -xf cli-archive/* -C cli
-          node scripts/fetch-engine.js --from cli
           dotnet publish src/Noctorium.WinUI -c Release -r win-x64 -p:Version="${RELEASE_VERSION#v}" -o stage
-          test -f stage/noctorium-winui.exe && test -f stage/engine/noctorium.exe
-          mkdir out
-          (cd stage && 7z a -tzip -r "../out/noctorium-winui-${RELEASE_VERSION#v}-windows-x64.zip" . > /dev/null)
-          ls -la out
+          bash -c "$FRONTEND_ZIP" frontend-zip stage noctorium-winui.exe out/noctorium-frontend-winui-windows-x64.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: winui-windows-x64
-          path: out/*.zip
+          name: frontend-winui-windows-x64
+          path: out/*
           if-no-files-found: error
