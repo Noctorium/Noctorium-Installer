@@ -1,13 +1,14 @@
 name: Noctorium Electron, Tauri, GTK and WinUI
 
-# The four front-ends that show Noctorium's player page -- noctorium-desktop-electron, noctorium-desktop-tauri,
+# The front-ends that show Noctorium's player page, and Noctorium Overlay (Noctorium-Overlay) over games. The four -- noctorium-desktop-electron, noctorium-desktop-tauri,
 # Noctorium-gtk- and Noctorium-Win-Ui-3. None carries an engine: Noctorium downloads them from its Settings ›
-# Front end, for its own version, and opens them with the address of the page it serves. Ten files:
+# Front end, for its own version, and opens them with the address of the page it serves. Fourteen files:
 #
 #   noctorium-frontend-electron-<platform>.zip   windows-x64, linux-x64, macos-arm64, macos-x64
 #   noctorium-frontend-tauri-<platform>.zip      the same four
 #   noctorium-frontend-gtk-linux-x64.zip
 #   noctorium-frontend-winui-windows-x64.zip
+#   noctorium-frontend-overlay-<platform>.zip    windows-x64, linux-x64, macos-arm64, macos-x64
 #
 # Each holds the program and a frontend.json, {"run": "<the program, relative to the zip's root>"}, which is
 # what Noctorium starts. The names carry no version: the release they are in is Noctorium's own.
@@ -205,5 +206,52 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: frontend-winui-windows-x64
+          path: out/*
+          if-no-files-found: error
+
+  overlay:
+    name: Noctorium Overlay for ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows-x64, runner: windows-latest, run: noctorium-overlay.exe }
+          - { platform: linux-x64, runner: ubuntu-24.04, run: noctorium-overlay }
+          - { platform: macos-arm64, runner: macos-15, run: noctorium-overlay }
+          # Cross-built on Apple silicon, as Tauri's is.
+          - { platform: macos-x64, runner: macos-15, run: noctorium-overlay, target: x86_64-apple-darwin }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Noctorium/Noctorium-Overlay
+          ref: ${{ inputs.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: X11 and GL, on Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y libx11-dev libxkbcommon-dev libgl1-mesa-dev
+      - name: Test, and build the front-end
+        run: |
+          set -euo pipefail
+          release=target/release
+          target_args=""
+          if [ -z "${{ matrix.target }}" ]; then cargo test; fi
+          if [ -n "${{ matrix.target }}" ]; then
+            rustup target add "${{ matrix.target }}"
+            target_args="--target ${{ matrix.target }}"
+            release="target/${{ matrix.target }}/release"
+          fi
+          cargo build --release $target_args
+          mkdir -p stage
+          cp "$release/${{ matrix.run }}" stage/
+          bash -c "$FRONTEND_ZIP" frontend-zip stage "${{ matrix.run }}" "out/noctorium-frontend-overlay-${{ matrix.platform }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-overlay-${{ matrix.platform }}
           path: out/*
           if-no-files-found: error

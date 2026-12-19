@@ -477,7 +477,8 @@ jobs:
     secrets: inherit
 
   # Noctorium Electron, Tauri, GTK and WinUI, from noctorium-desktop-electron, noctorium-desktop-tauri, Noctorium-gtk-
-  # and Noctorium-Win-Ui-3 at the same tag: front-ends Noctorium downloads, with no engine inside. Ten files.
+  # and Noctorium-Win-Ui-3 at the same tag, and Noctorium-Overlay: front-ends Noctorium downloads, with no engine
+  # inside. Fourteen files.
   # See shells.yml.
   shells:
     name: Noctorium Electron, Tauri, GTK and WinUI
@@ -526,9 +527,10 @@ jobs:
           # Account's five, forty-four; since 0.44.0 Noctorium Electron's four, Tauri's four and GTK's one, fifty-three;
           # since 0.44.2 the archives of Electron and Tauri that the installers unpack, four each, sixty-one;
           # since 0.45.0 Noctorium WinUI's one, sixty-two; since 0.67.0 the twenty-two downloads of Rust, Electron,
-          # Tauri, GTK and WinUI are fourteen front-end zips Noctorium downloads itself, fifty-four.
-          if [ "$count" -ne 54 ]; then
-            echo "::error::Expected 54 files before the checksums, and there are $count."
+          # Tauri, GTK and WinUI are fourteen front-end zips Noctorium downloads itself, fifty-four; since 0.68.0
+          # Noctorium Overlay's four, fifty-eight.
+          if [ "$count" -ne 58 ]; then
+            echo "::error::Expected 58 files before the checksums, and there are $count."
             exit 1
           fi
           # And Noctorium Stats' by name, since the installers find them by name.
@@ -541,7 +543,8 @@ jobs:
           # And the front-ends, by name, since Noctorium's Settings › Front end downloads them by name.
           for name in electron-windows-x64 electron-linux-x64 electron-macos-arm64 electron-macos-x64 \
               tauri-windows-x64 tauri-linux-x64 tauri-macos-arm64 tauri-macos-x64 gtk-linux-x64 winui-windows-x64 \
-              rust-windows-x64 rust-linux-x64 rust-macos-arm64 rust-macos-x64; do
+              rust-windows-x64 rust-linux-x64 rust-macos-arm64 rust-macos-x64 \
+              overlay-windows-x64 overlay-linux-x64 overlay-macos-arm64 overlay-macos-x64; do
             test -f "release/noctorium-frontend-$name.zip" || { echo "::error::No noctorium-frontend-$name.zip in the release."; exit 1; }
           done
           # And Noctorium Song Find's, which its own updaters and Obtainium look for by name too.
@@ -587,7 +590,7 @@ jobs:
             | Noctorium CLI: the player in a terminal, and `noctorium web` for the browsers in the house | `noctorium-cli-*-windows-x64.zip`, `noctorium-cli-*-linux-x64.tar.gz`, `noctorium-cli-*-macos-arm64.tar.gz`, `noctorium-cli-*-macos-x64.tar.gz` |
             | Noctorium Stats: your listening, in figures, from your Noctorium account | `noctorium-stats-*-windows-x64.zip`, `noctorium-stats-*-linux-x64.tar.gz`, `noctorium-stats-*-macos-arm64.zip`, `noctorium-stats-*-macos-x64.zip`, and for Android `Noctorium-Stats-*.apk` |
             | Noctorium Account: your Noctorium account -- picture, name, email, password, two-step and scrobbling -- without a browser | `noctorium-account-*-windows-x64.zip`, `noctorium-account-*-linux-x64.tar.gz`, `noctorium-account-*-macos-arm64.zip`, `noctorium-account-*-macos-x64.zip`, and for Android `Noctorium-Account-*.apk` |
-            | Front-ends: Noctorium in an Electron, Tauri, GTK, WinUI or Rust window | not downloaded by hand: Noctorium's **Settings › Front end** downloads them (`noctorium-frontend-*.zip`) and opens them |
+            | Front-ends: Noctorium in an Electron, Tauri, GTK, WinUI or Rust window, and Noctorium Overlay over games | not downloaded by hand: Noctorium's **Settings › Front end** downloads them (`noctorium-frontend-*.zip`) and opens them |
             | Noctorium Song Find: which song is playing, from the microphone or the computer's own sound | `noctorium-song-find-*-windows-x64.zip`, `noctorium-song-find-*-linux-x64.tar.gz`, `noctorium-song-find-*-macos-arm64.zip`, `noctorium-song-find-*-macos-x64.zip`, and for Android `Noctorium-Song-Find-*.apk` |
 
             Or take an installer instead, which fetches whichever release is latest at the time and

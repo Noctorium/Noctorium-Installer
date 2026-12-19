@@ -334,10 +334,10 @@ sudo apt-get install musl-tools && rustup target add x86_64-unknown-linux-musl
 | Android, with Android Auto and Android TV | `Noctorium-<version>.apk`, the one APK for phones, cars and TVs from 0.31.0 on |
 | The Noctorium CLI | `noctorium-cli-<version>-windows-x64.zip`, `noctorium-cli-<version>-linux-x64.tar.gz`, `noctorium-cli-<version>-macos-arm64.tar.gz`, `noctorium-cli-<version>-macos-x64.tar.gz`, in the releases that carry it |
 | Noctorium Stats | `noctorium-stats-<version>-windows-x64.zip` (`Noctorium Stats.exe`), `noctorium-stats-<version>-linux-x64.tar.gz` (`noctorium-stats`, its `.desktop` file and its icon), `noctorium-stats-<version>-macos-arm64.zip` and `-macos-x64.zip` (`Noctorium Stats.app`), and `Noctorium-Stats-<version>.apk`, from 0.13.0 on |
-| Front-ends (Electron, Tauri, GTK, WinUI, Rust) | `noctorium-frontend-<name>-<platform>.zip`, downloaded by Noctorium itself, from 0.67.0 on |
+| Front-ends (Electron, Tauri, GTK, WinUI, Rust, Overlay) | `noctorium-frontend-<name>-<platform>.zip`, downloaded by Noctorium itself, from 0.67.0 on |
 | Noctorium Song Find | `noctorium-song-find-<version>-windows-x64.zip` (`Noctorium Song Find.exe`), `-linux-x64.tar.gz` (`noctorium-song-find`, its `.desktop` file and its icon), `-macos-arm64.zip` and `-macos-x64.zip` (`Noctorium Song Find.app`), and `Noctorium-Song-Find-<version>.apk`, from 0.27.0 on |
 
-A release is fifty-five files: fifty-four and `SHA256SUMS.txt`. The release job counts them, and
+A release is fifty-nine files: fifty-eight and `SHA256SUMS.txt`. The release job counts them, and
 refuses to make a draft that is short of one.
 
 On a Mac, take the disk image for its processor — Apple menu, About This Mac, says Chip for Apple silicon
