@@ -217,7 +217,7 @@ jobs:
           gh workflow run release.yml --ref "v$NEXT" \
             -f version="$NEXT" -f publish=true \
             -f desktop_ref="$LAST" -f mobile_ref="$LAST" -f cli_ref="$LAST" \
-            -f stats_desktop_ref="$LAST" -f stats_mobile_ref="$LAST" -f rust_ref="$LAST" \
+            -f stats_desktop_ref="$LAST" -f stats_mobile_ref="$LAST" \
             -f song_find_desktop_ref="$LAST" -f song_find_mobile_ref="$LAST"
           # The run it started: the newest of Release's runs on that tag since a moment ago.
           run=""

@@ -52,10 +52,6 @@ on:
         description: 'Noctorium-Stats-Mobile branch, tag or commit to build'
         required: false
         default: 'main'
-      rust_ref:
-        description: 'Noctorium-Desktop-Rust branch, tag or commit to build'
-        required: false
-        default: 'main'
       song_find_desktop_ref:
         description: 'Noctorium-song-find-desktop-rust branch, tag or commit to build'
         required: false
@@ -84,7 +80,6 @@ env:
   CLI_REF: ${{ inputs.cli_ref || github.ref_name }}
   STATS_DESKTOP_REF: ${{ inputs.stats_desktop_ref || github.ref_name }}
   STATS_MOBILE_REF: ${{ inputs.stats_mobile_ref || github.ref_name }}
-  RUST_REF: ${{ inputs.rust_ref || github.ref_name }}
   SONG_FIND_DESKTOP_REF: ${{ inputs.song_find_desktop_ref || github.ref_name }}
   SONG_FIND_MOBILE_REF: ${{ inputs.song_find_mobile_ref || github.ref_name }}
 
@@ -454,15 +449,6 @@ jobs:
       mobile_ref: ${{ startsWith(inputs.desktop_ref, 'v') && inputs.desktop_ref || github.ref_name }}
     secrets: inherit
 
-  # Noctorium Rust, from Noctorium-Desktop-Rust at the same tag: a front-end of Noctorium for Windows, Linux
-  # and each kind of Mac, built and checked as Noctorium Stats' are. See rust.yml.
-  rust:
-    name: Noctorium Rust
-    uses: ./.github/workflows/rust.yml
-    with:
-      version: ${{ inputs.version || github.ref_name }}
-      ref: ${{ inputs.rust_ref || github.ref_name }}
-
   # Noctorium Song Find, from Noctorium-song-find-desktop-rust and Noctorium-song-find-mobile-dart at the
   # same tag: an archive for Windows, Linux and each kind of Mac, built as Noctorium Rust's are, and an APK
   # signed with the same key as Noctorium's. See song-find.yml.
@@ -476,25 +462,16 @@ jobs:
     # The Android signing key, which a called workflow is not given unless it is passed on.
     secrets: inherit
 
-  # Noctorium Electron, Tauri, GTK and WinUI, from noctorium-desktop-electron, noctorium-desktop-tauri, Noctorium-gtk-
-  # and Noctorium-Win-Ui-3 at the same tag, and Noctorium-Overlay: front-ends Noctorium downloads, with no engine
-  # inside. Fourteen files.
-  # See shells.yml.
-  shells:
-    name: Noctorium Electron, Tauri, GTK and WinUI
-    uses: ./.github/workflows/shells.yml
-    with:
-      version: ${{ inputs.version || github.ref_name }}
-      # As account's: a tag given as desktop_ref is the tag these are built from too.
-      ref: ${{ startsWith(inputs.desktop_ref, 'v') && inputs.desktop_ref || github.ref_name }}
+  # The front-ends (Electron, Tauri, GTK, WinUI, Rust and Overlay) are not built here since 0.74.0:
+  # noctorium-frontend-builds publishes them for each version, from noctorium-frontends at the same tag.
 
   release:
     name: Publish the release
     # linux is linux.yml: the .deb, the .rpm, the Arch package, the AppImage and the Flatpak, every one of
     # which has to succeed. pc-installer is both systems' window and terminal installers, and stats is all
-    # five files of Noctorium Stats, rust the four front-end zips of Noctorium Rust, and song-find the five of Noctorium
+    # five files of Noctorium Stats, and song-find the five of Noctorium
     # Song Find.
-    needs: [windows, linux, macos, android, lite, ios, cli, pc-installer, phone-installer, stats, account, rust, song-find, shells]
+    needs: [windows, linux, macos, android, lite, ios, cli, pc-installer, phone-installer, stats, account, song-find]
     runs-on: ubuntu-latest
     # A manual run builds and keeps the artifacts; only a tag publishes a release.
     if: startsWith(github.ref, 'refs/tags/v')
@@ -528,9 +505,10 @@ jobs:
           # since 0.44.2 the archives of Electron and Tauri that the installers unpack, four each, sixty-one;
           # since 0.45.0 Noctorium WinUI's one, sixty-two; since 0.70.0 the twenty-two downloads of Rust, Electron,
           # Tauri, GTK and WinUI are fourteen front-end zips Noctorium downloads itself, fifty-four; since 0.70.0
-          # Noctorium Overlay's four, fifty-eight.
-          if [ "$count" -ne 58 ]; then
-            echo "::error::Expected 58 files before the checksums, and there are $count."
+          # Noctorium Overlay's four, fifty-eight; since 0.74.0 the eighteen front-end zips are noctorium-frontend-builds'
+          # releases, forty.
+          if [ "$count" -ne 40 ]; then
+            echo "::error::Expected 40 files before the checksums, and there are $count."
             exit 1
           fi
           # And Noctorium Stats' by name, since the installers find them by name.
@@ -539,13 +517,6 @@ jobs:
               "noctorium-stats-$version-macos-arm64.zip" "noctorium-stats-$version-macos-x64.zip" \
               "Noctorium-Stats-$version.apk"; do
             test -f "release/$name" || { echo "::error::No $name in the release."; exit 1; }
-          done
-          # And the front-ends, by name, since Noctorium's Settings › Front end downloads them by name.
-          for name in electron-windows-x64 electron-linux-x64 electron-macos-arm64 electron-macos-x64 \
-              tauri-windows-x64 tauri-linux-x64 tauri-macos-arm64 tauri-macos-x64 gtk-linux-x64 winui-windows-x64 \
-              rust-windows-x64 rust-linux-x64 rust-macos-arm64 rust-macos-x64 \
-              overlay-windows-x64 overlay-linux-x64 overlay-macos-arm64 overlay-macos-x64; do
-            test -f "release/noctorium-frontend-$name.zip" || { echo "::error::No noctorium-frontend-$name.zip in the release."; exit 1; }
           done
           # And Noctorium Song Find's, which its own updaters and Obtainium look for by name too.
           for name in "noctorium-song-find-$version-windows-x64.zip" "noctorium-song-find-$version-linux-x64.tar.gz" \
@@ -570,7 +541,7 @@ jobs:
           draft: true
           generate_release_notes: false
           body: |
-            Built from `${{ github.ref_name }}`: Noctorium-Desktop at `${{ env.DESKTOP_REF }}`, Noctorium-Mobile at `${{ env.MOBILE_REF }}` (with Noctorium-Android-Auto and Noctorium-Android-TV, its auto/ and tv/ submodules), Noctorium-cli at `${{ env.CLI_REF }}`, Noctorium-Stats-Desktop at `${{ env.STATS_DESKTOP_REF }}`, Noctorium-Stats-Mobile at `${{ env.STATS_MOBILE_REF }}`, Noctorium-Desktop-Rust at `${{ env.RUST_REF }}`, Noctorium-song-find-desktop-rust at `${{ env.SONG_FIND_DESKTOP_REF }}`, Noctorium-song-find-mobile-dart at `${{ env.SONG_FIND_MOBILE_REF }}`.
+            Built from `${{ github.ref_name }}`: Noctorium-Desktop at `${{ env.DESKTOP_REF }}`, Noctorium-Mobile at `${{ env.MOBILE_REF }}` (with Noctorium-Android-Auto and Noctorium-Android-TV, its auto/ and tv/ submodules), Noctorium-cli at `${{ env.CLI_REF }}`, Noctorium-Stats-Desktop at `${{ env.STATS_DESKTOP_REF }}`, Noctorium-Stats-Mobile at `${{ env.STATS_MOBILE_REF }}`, Noctorium-song-find-desktop-rust at `${{ env.SONG_FIND_DESKTOP_REF }}`, Noctorium-song-find-mobile-dart at `${{ env.SONG_FIND_MOBILE_REF }}`.
 
             | Platform | File |
             | --- | --- |
@@ -590,7 +561,7 @@ jobs:
             | Noctorium CLI: the player in a terminal, and `noctorium web` for the browsers in the house | `noctorium-cli-*-windows-x64.zip`, `noctorium-cli-*-linux-x64.tar.gz`, `noctorium-cli-*-macos-arm64.tar.gz`, `noctorium-cli-*-macos-x64.tar.gz` |
             | Noctorium Stats: your listening, in figures, from your Noctorium account | `noctorium-stats-*-windows-x64.zip`, `noctorium-stats-*-linux-x64.tar.gz`, `noctorium-stats-*-macos-arm64.zip`, `noctorium-stats-*-macos-x64.zip`, and for Android `Noctorium-Stats-*.apk` |
             | Noctorium Account: your Noctorium account -- picture, name, email, password, two-step and scrobbling -- without a browser | `noctorium-account-*-windows-x64.zip`, `noctorium-account-*-linux-x64.tar.gz`, `noctorium-account-*-macos-arm64.zip`, `noctorium-account-*-macos-x64.zip`, and for Android `Noctorium-Account-*.apk` |
-            | Front-ends: Noctorium in an Electron, Tauri, GTK, WinUI or Rust window, and Noctorium Overlay over games | not downloaded by hand: Noctorium's **Settings › Front end** downloads them (`noctorium-frontend-*.zip`) and opens them |
+            | Front-ends: Noctorium in an Electron, Tauri, GTK, WinUI or Rust window, and Noctorium Overlay over games | not in this release: Noctorium's **Settings › Front end** downloads them from [noctorium-frontend-builds](https://github.com/Noctorium/noctorium-frontend-builds/releases/tag/${{ github.ref_name }}) and opens them |
             | Noctorium Song Find: which song is playing, from the microphone or the computer's own sound | `noctorium-song-find-*-windows-x64.zip`, `noctorium-song-find-*-linux-x64.tar.gz`, `noctorium-song-find-*-macos-arm64.zip`, `noctorium-song-find-*-macos-x64.zip`, and for Android `Noctorium-Song-Find-*.apk` |
 
             Or take an installer instead, which fetches whichever release is latest at the time and
