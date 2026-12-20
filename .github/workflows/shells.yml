@@ -107,9 +107,17 @@ jobs:
           repository: Noctorium/noctorium-desktop-tauri
           ref: ${{ inputs.ref }}
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      # Its screens are Rust (Leptos) built to WebAssembly by trunk, into ui/dist.
+      - uses: jetli/trunk-action@v0.5.1
+        with:
+          version: latest
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: |
+            src-tauri
+            ui
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -121,6 +129,7 @@ jobs:
       - name: Test, and build the front-end
         run: |
           set -euo pipefail
+          (cd ui && trunk build --release)
           # Tested where it runs: the Intel Mac's build is cross-built on the Apple silicon the arm64 one tests on.
           if [ -z "${{ matrix.target }}" ]; then (cd src-tauri && cargo test); fi
           release=src-tauri/target/release
