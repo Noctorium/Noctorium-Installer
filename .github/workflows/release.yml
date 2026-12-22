@@ -31,7 +31,7 @@ on:
       version:
         description: 'Version to build, without the leading v (e.g. 1.2.3)'
         required: true
-        default: '0.75.0'
+        default: '0.75.1'
       desktop_ref:
         description: 'Noctorium-Desktop branch, tag or commit to build'
         required: false
@@ -223,7 +223,10 @@ jobs:
           kept=$(curl -fsSL --retry 5 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/packaging/newpipe.version" | tr -d '[:space:]')
           newpipe=$(printf '%s\n' "$own" "$kept" | sort -V | tail -1)
           echo "NewPipe: the app's own ${own:-fixed}, kept $kept"
-          ./gradlew assembleRelease -PappVersion="${APP_VERSION#v}" -PnewPipe="$newpipe" --stacktrace
+          # One after another: the three packed at once ran out of memory in 0.75.0.
+          for device in Phone Tv Car; do
+            ./gradlew "assemble${device}Release" -PappVersion="${APP_VERSION#v}" -PnewPipe="$newpipe" --stacktrace
+          done
 
       # An unsigned APK cannot be installed by anyone, and it is not obvious from the file that it is
       # unsigned. Better to fail the release than to publish one.
