@@ -31,7 +31,7 @@ on:
       version:
         description: 'Version to build, without the leading v (e.g. 1.2.3)'
         required: true
-        default: '0.75.1'
+        default: '0.76.0'
       desktop_ref:
         description: 'Noctorium-Desktop branch, tag or commit to build'
         required: false
@@ -466,7 +466,7 @@ jobs:
     secrets: inherit
 
   # The front-ends (Electron, Tauri, GTK, WinUI, Rust and Overlay) are not built here since 0.74.0:
-  # noctorium-frontend-builds publishes them for each version, from noctorium-frontends at the same tag.
+  # noctorium-frontends and Noctorium-Overlay publish them, with versions of their own.
 
   release:
     name: Publish the release
@@ -508,7 +508,7 @@ jobs:
           # since 0.44.2 the archives of Electron and Tauri that the installers unpack, four each, sixty-one;
           # since 0.45.0 Noctorium WinUI's one, sixty-two; since 0.70.0 the twenty-two downloads of Rust, Electron,
           # Tauri, GTK and WinUI are fourteen front-end zips Noctorium downloads itself, fifty-four; since 0.70.0
-          # Noctorium Overlay's four, fifty-eight; since 0.74.0 the eighteen front-end zips are noctorium-frontend-builds'
+          # Noctorium Overlay's four, fifty-eight; since 0.76.0 the eighteen front-end zips are noctorium-frontends' and Noctorium-Overlay's own
           # releases, forty.
           if [ "$count" -ne 40 ]; then
             echo "::error::Expected 40 files before the checksums, and there are $count."
@@ -564,7 +564,7 @@ jobs:
             | Noctorium CLI: the player in a terminal, and `noctorium web` for the browsers in the house | `noctorium-cli-*-windows-x64.zip`, `noctorium-cli-*-linux-x64.tar.gz`, `noctorium-cli-*-macos-arm64.tar.gz`, `noctorium-cli-*-macos-x64.tar.gz` |
             | Noctorium Stats: your listening, in figures, from your Noctorium account | `noctorium-stats-*-windows-x64.zip`, `noctorium-stats-*-linux-x64.tar.gz`, `noctorium-stats-*-macos-arm64.zip`, `noctorium-stats-*-macos-x64.zip`, and for Android `Noctorium-Stats-*.apk` |
             | Noctorium Account: your Noctorium account -- picture, name, email, password, two-step and scrobbling -- without a browser | `noctorium-account-*-windows-x64.zip`, `noctorium-account-*-linux-x64.tar.gz`, `noctorium-account-*-macos-arm64.zip`, `noctorium-account-*-macos-x64.zip`, and for Android `Noctorium-Account-*.apk` |
-            | Front-ends: Noctorium in an Electron, Tauri, GTK, WinUI or Rust window, and Noctorium Overlay over games | not in this release: Noctorium's **Settings › Front end** downloads them from [noctorium-frontend-builds](https://github.com/Noctorium/noctorium-frontend-builds/releases/tag/${{ github.ref_name }}) and opens them |
+            | Front-ends: Noctorium in an Electron, Tauri, GTK, WinUI or Rust window, and Noctorium Overlay over games | not in this release: Noctorium's **Settings › Front end** downloads them from [noctorium-frontends](https://github.com/Noctorium/noctorium-frontends/releases) and [Noctorium-Overlay](https://github.com/Noctorium/Noctorium-Overlay/releases), keeps them up to date and opens them |
             | Noctorium Song Find: which song is playing, from the microphone or the computer's own sound | `noctorium-song-find-*-windows-x64.zip`, `noctorium-song-find-*-linux-x64.tar.gz`, `noctorium-song-find-*-macos-arm64.zip`, `noctorium-song-find-*-macos-x64.zip`, and for Android `Noctorium-Song-Find-*.apk` |
 
             Or take an installer instead, which fetches whichever release is latest at the time and

@@ -269,9 +269,10 @@ about Stats, and `--product stats` alone installs nothing and exits 0.
 **Noctorium Rust, Electron, Tauri, GTK and WinUI** were installed as Noctorium Stats is up to 0.66. From 0.67.0
 they are front-ends of Noctorium, which downloads them from its **Settings › Front end** as
 `noctorium-frontend-<name>-<platform>.zip`; the installers no longer offer them, and leave alone a copy already
-installed. From 0.74.0 they are built from [noctorium-frontends](https://github.com/Noctorium/noctorium-frontends)
-and published by [noctorium-frontend-builds](https://github.com/Noctorium/noctorium-frontend-builds), one release
-per version, rather than in this repository's releases.
+installed. From 0.76.0 [noctorium-frontends](https://github.com/Noctorium/noctorium-frontends) and
+[Noctorium-Overlay](https://github.com/Noctorium/Noctorium-Overlay) release them, with versions of their own, and
+Noctorium keeps them up to date; 0.74.0 to 0.75.1 download theirs from
+[noctorium-frontend-builds](https://github.com/Noctorium/noctorium-frontend-builds).
 
 **Noctorium Song Find** is installed the same way again, from `noctorium-song-find-<version>-windows-x64.zip`
 (`Noctorium Song Find.exe`), `-linux-x64.tar.gz` and `-macos-arm64.zip` or `-macos-x64.zip`, under
@@ -336,7 +337,7 @@ sudo apt-get install musl-tools && rustup target add x86_64-unknown-linux-musl
 | Android, with Android Auto and Android TV | `Noctorium-<version>.apk`, the one APK for phones, cars and TVs from 0.31.0 on |
 | The Noctorium CLI | `noctorium-cli-<version>-windows-x64.zip`, `noctorium-cli-<version>-linux-x64.tar.gz`, `noctorium-cli-<version>-macos-arm64.tar.gz`, `noctorium-cli-<version>-macos-x64.tar.gz`, in the releases that carry it |
 | Noctorium Stats | `noctorium-stats-<version>-windows-x64.zip` (`Noctorium Stats.exe`), `noctorium-stats-<version>-linux-x64.tar.gz` (`noctorium-stats`, its `.desktop` file and its icon), `noctorium-stats-<version>-macos-arm64.zip` and `-macos-x64.zip` (`Noctorium Stats.app`), and `Noctorium-Stats-<version>.apk`, from 0.13.0 on |
-| Front-ends (Electron, Tauri, GTK, WinUI, Rust, Overlay) | `noctorium-frontend-<name>-<platform>.zip`, downloaded by Noctorium itself, from 0.67.0 to 0.73.0; since 0.74.0 in noctorium-frontend-builds' releases |
+| Front-ends (Electron, Tauri, GTK, WinUI, Rust, Overlay) | `noctorium-frontend-<name>-<platform>.zip`, downloaded by Noctorium itself, from 0.67.0 to 0.73.0; in noctorium-frontend-builds' releases up to 0.75.1; since 0.76.0 in noctorium-frontends' and Noctorium-Overlay's |
 | Noctorium Song Find | `noctorium-song-find-<version>-windows-x64.zip` (`Noctorium Song Find.exe`), `-linux-x64.tar.gz` (`noctorium-song-find`, its `.desktop` file and its icon), `-macos-arm64.zip` and `-macos-x64.zip` (`Noctorium Song Find.app`), and `Noctorium-Song-Find-<version>.apk`, from 0.27.0 on |
 
 A release is forty-one files from 0.74.0 (fifty-nine before): forty and `SHA256SUMS.txt`. The release job counts them, and
