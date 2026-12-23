@@ -37,6 +37,8 @@ finish-args:
   - --filesystem=xdg-run/app/com.discordapp.Discord:create
   - --talk-name=org.freedesktop.Notifications
   - --talk-name=org.freedesktop.secrets
+  # The icon in the tray.
+  - --talk-name=org.kde.StatusNotifierWatcher
   # From 0.7 Noctorium keeps its settings, sign-ins and the unpacked Chromium in the sandbox's own data
   # folder, $XDG_DATA_HOME/noctorium. This keeps the path builds before it used, should one ever run here,
   # in ~/.var/app/app.noctorium.Noctorium as well, so nothing written there is lost when the sandbox closes.
