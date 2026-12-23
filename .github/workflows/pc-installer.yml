@@ -22,7 +22,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          # The oldest Ubuntu there is: a program needs the C library it was built with, or a newer one. Built on
+          # ubuntu-latest it stopped starting on Ubuntu 24.04, Mint and Debian the day that became 26.04.
+          - os: ubuntu-22.04
             targets: x86_64-unknown-linux-musl
           - os: windows-latest
             targets: ''
@@ -34,6 +36,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: pc
+          key: ${{ matrix.os }}
       # The window is drawn with OpenGL through X11 or Wayland; Windows has its own in the SDK. musl-gcc is
       # for ring, the one dependency with C in it.
       - name: Libraries the window is built against
@@ -65,6 +68,10 @@ jobs:
           else
             cp pc/target/release/noctorium-installer out/noctorium-installer-linux-x64
             cp pc/target/x86_64-unknown-linux-musl/release/noctorium-installer-cli out/noctorium-installer-cli-linux-x64
+            # What it needs of the C library: nothing newer than Ubuntu 22.04 has.
+            needs=$(objdump -T out/noctorium-installer-linux-x64 | grep -oE 'GLIBC_2\.[0-9]+' | sort -Vu | tail -1)
+            echo "Needs $needs"
+            test "${needs#GLIBC_2.}" -le 35
             # The claim is that it runs anywhere; a dynamic one would only run where it was built.
             file out/noctorium-installer-cli-linux-x64
             # Rust links musl binaries as static PIEs, which file describes in its own words.

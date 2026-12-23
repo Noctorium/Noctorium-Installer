@@ -44,8 +44,10 @@ jobs:
           - platform: windows-x64
             runner: windows-latest
             archive: windows-x64.zip
+          # The oldest Ubuntu there is: a program needs the C library it was built with, or a newer one. Built on
+          # ubuntu-latest it stopped starting on Ubuntu 24.04, Mint and Debian the day that became 26.04.
           - platform: linux-x64
-            runner: ubuntu-latest
+            runner: ubuntu-22.04
             archive: linux-x64.tar.gz
           # Both kinds of Mac on Apple silicon: packaging/package.sh cross-builds x86_64-apple-darwin there,
           # in a third of the time an Intel runner takes, and Intel runners are the scarcest.
@@ -71,6 +73,8 @@ jobs:
           ref: ${{ inputs.desktop_ref }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.runner }}
 
       # The window is drawn with wgpu or OpenGL through X11 or Wayland, and the keyring and the notes speak
       # D-Bus; those headers are not on the runner. desktop-file-utils is for checking the menu entry below.
@@ -173,7 +177,11 @@ jobs:
           file "$program" | grep -q 'ELF 64-bit.*x86-64'
           test -x "$program"
           desktop-file-validate "$(find "$dir" -name noctorium-song-find.desktop | head -1)"
-          # For the record: what it needs of the distribution.
+          # What it needs of the C library: nothing newer than Ubuntu 22.04 has.
+          needs=$(objdump -T "$program" | grep -oE 'GLIBC_2\.[0-9]+' | sort -Vu | tail -1)
+          echo "Needs $needs"
+          test "${needs#GLIBC_2.}" -le 35
+          # For the record: what else it needs of the distribution.
           ldd "$program" || true
 
       # A Mac: opened the way the installer opens it, with ditto, and asked what it is. The architecture has
