@@ -31,7 +31,7 @@ on:
       version:
         description: 'Version to build, without the leading v (e.g. 1.2.3)'
         required: true
-        default: '0.78.0'
+        default: '0.79.0'
       desktop_ref:
         description: 'Noctorium-Desktop branch, tag or commit to build'
         required: false
@@ -132,7 +132,11 @@ jobs:
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: ./gradlew packageMsi packageExe -PappVersion="${APP_VERSION#v}" --stacktrace
+        # First the archive of ready-read classes that makes the app open in half the time: it is made by running the
+        # packaged app once, and Gradle has to start again to put it in the installers.
+        run: |
+          ./gradlew classArchive -PappVersion="${APP_VERSION#v}" --stacktrace
+          ./gradlew packageMsi packageExe -PappVersion="${APP_VERSION#v}" --stacktrace
 
       - name: Name the files after the version
         shell: bash
