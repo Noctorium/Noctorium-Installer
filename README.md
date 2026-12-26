@@ -335,12 +335,12 @@ sudo apt-get install musl-tools && rustup target add x86_64-unknown-linux-musl
 | Any Linux | `Noctorium-<version>-x86_64.AppImage` |
 | Any Linux with Flatpak | `Noctorium-<version>-x86_64.flatpak` |
 | Android, with Android Auto and Android TV | `Noctorium-<version>.apk`, the one APK for phones, cars and TVs from 0.31.0 on |
-| The Noctorium CLI | `noctorium-cli-<version>-windows-x64.zip`, `noctorium-cli-<version>-linux-x64.tar.gz`, `noctorium-cli-<version>-macos-arm64.tar.gz`, `noctorium-cli-<version>-macos-x64.tar.gz`, in the releases that carry it |
+| The Noctorium CLI | `noctorium-cli-<version>-windows-x64.zip`, `noctorium-cli-<version>-linux-x64.tar.gz`, `noctorium-cli-<version>-linux-arm64.tar.gz` (from 0.80.0 on), `noctorium-cli-<version>-macos-arm64.tar.gz`, `noctorium-cli-<version>-macos-x64.tar.gz`, in the releases that carry it |
 | Noctorium Stats | `noctorium-stats-<version>-windows-x64.zip` (`Noctorium Stats.exe`), `noctorium-stats-<version>-linux-x64.tar.gz` (`noctorium-stats`, its `.desktop` file and its icon), `noctorium-stats-<version>-macos-arm64.zip` and `-macos-x64.zip` (`Noctorium Stats.app`), and `Noctorium-Stats-<version>.apk`, from 0.13.0 on |
 | Front-ends (Electron, Tauri, GTK, WinUI, Rust, Overlay) | `noctorium-frontend-<name>-<platform>.zip`, downloaded by Noctorium itself, from 0.67.0 to 0.73.0; in noctorium-frontend-builds' releases up to 0.75.1; since 0.76.0 in noctorium-frontends' and Noctorium-Overlay's |
 | Noctorium Song Find | `noctorium-song-find-<version>-windows-x64.zip` (`Noctorium Song Find.exe`), `-linux-x64.tar.gz` (`noctorium-song-find`, its `.desktop` file and its icon), `-macos-arm64.zip` and `-macos-x64.zip` (`Noctorium Song Find.app`), and `Noctorium-Song-Find-<version>.apk`, from 0.27.0 on |
 
-A release is forty-one files from 0.74.0 (fifty-nine before): forty and `SHA256SUMS.txt`. The release job counts them, and
+A release is forty-two files from 0.80.0 (forty-one from 0.74.0, fifty-nine before): forty-one and `SHA256SUMS.txt`. The release job counts them, and
 refuses to make a draft that is short of one.
 
 On a Mac, take the disk image for its processor — Apple menu, About This Mac, says Chip for Apple silicon

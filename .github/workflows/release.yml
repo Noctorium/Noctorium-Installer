@@ -31,7 +31,7 @@ on:
       version:
         description: 'Version to build, without the leading v (e.g. 1.2.3)'
         required: true
-        default: '0.79.1'
+        default: '0.80.0'
       desktop_ref:
         description: 'Noctorium-Desktop branch, tag or commit to build'
         required: false
@@ -391,7 +391,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -513,9 +513,9 @@ jobs:
           # since 0.45.0 Noctorium WinUI's one, sixty-two; since 0.70.0 the twenty-two downloads of Rust, Electron,
           # Tauri, GTK and WinUI are fourteen front-end zips Noctorium downloads itself, fifty-four; since 0.70.0
           # Noctorium Overlay's four, fifty-eight; since 0.76.0 the eighteen front-end zips are noctorium-frontends' and Noctorium-Overlay's own
-          # releases, forty.
-          if [ "$count" -ne 40 ]; then
-            echo "::error::Expected 40 files before the checksums, and there are $count."
+          # releases, forty; since 0.80.0 the Noctorium CLI for Linux on arm64, forty-one.
+          if [ "$count" -ne 41 ]; then
+            echo "::error::Expected 41 files before the checksums, and there are $count."
             exit 1
           fi
           # And Noctorium Stats' by name, since the installers find them by name.
@@ -523,6 +523,12 @@ jobs:
           for name in "noctorium-stats-$version-windows-x64.zip" "noctorium-stats-$version-linux-x64.tar.gz" \
               "noctorium-stats-$version-macos-arm64.zip" "noctorium-stats-$version-macos-x64.zip" \
               "Noctorium-Stats-$version.apk"; do
+            test -f "release/$name" || { echo "::error::No $name in the release."; exit 1; }
+          done
+          # And the Noctorium CLI's, which its updater and Noctorium TV OS look for by name.
+          for name in "noctorium-cli-$version-windows-x64.zip" "noctorium-cli-$version-linux-x64.tar.gz" \
+              "noctorium-cli-$version-linux-arm64.tar.gz" \
+              "noctorium-cli-$version-macos-arm64.tar.gz" "noctorium-cli-$version-macos-x64.tar.gz"; do
             test -f "release/$name" || { echo "::error::No $name in the release."; exit 1; }
           done
           # And Noctorium Song Find's, which its own updaters and Obtainium look for by name too.
@@ -565,7 +571,7 @@ jobs:
             | Cars with Google built in (Android Automotive) | `Noctorium-Car-*.apk` |
             | Noctorium Lite: a very small Android app, for any phone from Android 5 | `Noctorium-Lite-*.apk` |
             | iPhone and iPad | `Noctorium-*-ios.ipa`, unsigned: install it with AltStore or SideStore |
-            | Noctorium CLI: the player in a terminal, and `noctorium web` for the browsers in the house | `noctorium-cli-*-windows-x64.zip`, `noctorium-cli-*-linux-x64.tar.gz`, `noctorium-cli-*-macos-arm64.tar.gz`, `noctorium-cli-*-macos-x64.tar.gz` |
+            | Noctorium CLI: the player in a terminal, and `noctorium web` for the browsers in the house | `noctorium-cli-*-windows-x64.zip`, `noctorium-cli-*-linux-x64.tar.gz`, `noctorium-cli-*-linux-arm64.tar.gz` (Raspberry Pi 4 and 5), `noctorium-cli-*-macos-arm64.tar.gz`, `noctorium-cli-*-macos-x64.tar.gz` |
             | Noctorium Stats: your listening, in figures, from your Noctorium account | `noctorium-stats-*-windows-x64.zip`, `noctorium-stats-*-linux-x64.tar.gz`, `noctorium-stats-*-macos-arm64.zip`, `noctorium-stats-*-macos-x64.zip`, and for Android `Noctorium-Stats-*.apk` |
             | Noctorium Account: your Noctorium account -- picture, name, email, password, two-step and scrobbling -- without a browser | `noctorium-account-*-windows-x64.zip`, `noctorium-account-*-linux-x64.tar.gz`, `noctorium-account-*-macos-arm64.zip`, `noctorium-account-*-macos-x64.zip`, and for Android `Noctorium-Account-*.apk` |
             | Front-ends: Noctorium in an Electron, Tauri, GTK, WinUI or Rust window, and Noctorium Overlay over games | not in this release: Noctorium's **Settings › Front end** downloads them from [noctorium-frontends](https://github.com/Noctorium/noctorium-frontends/releases) and [Noctorium-Overlay](https://github.com/Noctorium/Noctorium-Overlay/releases), keeps them up to date and opens them |
