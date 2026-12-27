@@ -31,7 +31,7 @@ on:
       version:
         description: 'Version to build, without the leading v (e.g. 1.2.3)'
         required: true
-        default: '0.80.0'
+        default: '0.81.0'
       desktop_ref:
         description: 'Noctorium-Desktop branch, tag or commit to build'
         required: false
@@ -574,7 +574,7 @@ jobs:
             | Noctorium CLI: the player in a terminal, and `noctorium web` for the browsers in the house | `noctorium-cli-*-windows-x64.zip`, `noctorium-cli-*-linux-x64.tar.gz`, `noctorium-cli-*-linux-arm64.tar.gz` (Raspberry Pi 4 and 5), `noctorium-cli-*-macos-arm64.tar.gz`, `noctorium-cli-*-macos-x64.tar.gz` |
             | Noctorium Stats: your listening, in figures, from your Noctorium account | `noctorium-stats-*-windows-x64.zip`, `noctorium-stats-*-linux-x64.tar.gz`, `noctorium-stats-*-macos-arm64.zip`, `noctorium-stats-*-macos-x64.zip`, and for Android `Noctorium-Stats-*.apk` |
             | Noctorium Account: your Noctorium account -- picture, name, email, password, two-step and scrobbling -- without a browser | `noctorium-account-*-windows-x64.zip`, `noctorium-account-*-linux-x64.tar.gz`, `noctorium-account-*-macos-arm64.zip`, `noctorium-account-*-macos-x64.zip`, and for Android `Noctorium-Account-*.apk` |
-            | Front-ends: Noctorium in an Electron, Tauri, GTK, WinUI or Rust window, and Noctorium Overlay over games | not in this release: Noctorium's **Settings › Front end** downloads them from [noctorium-frontends](https://github.com/Noctorium/noctorium-frontends/releases) and [Noctorium-Overlay](https://github.com/Noctorium/Noctorium-Overlay/releases), keeps them up to date and opens them |
+            | Front-ends: Noctorium in an Electron, Tauri, GTK, WinUI, Rust or Slint window, and Noctorium Overlay over games | not in this release: Noctorium's **Settings › Front end** downloads them from [noctorium-frontends](https://github.com/Noctorium/noctorium-frontends/releases) and [Noctorium-Overlay](https://github.com/Noctorium/Noctorium-Overlay/releases), keeps them up to date and opens them |
             | Noctorium Song Find: which song is playing, from the microphone or the computer's own sound | `noctorium-song-find-*-windows-x64.zip`, `noctorium-song-find-*-linux-x64.tar.gz`, `noctorium-song-find-*-macos-arm64.zip`, `noctorium-song-find-*-macos-x64.zip`, and for Android `Noctorium-Song-Find-*.apk` |
 
             Or take an installer instead, which fetches whichever release is latest at the time and

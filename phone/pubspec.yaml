@@ -1,7 +1,7 @@
 name: noctorium_installer
 description: Fetches the latest Noctorium, Noctorium Stats or Noctorium Song Find from GitHub and hands it to Android's installer.
 publish_to: none
-version: 0.80.0+8000
+version: 0.81.0+8100
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
